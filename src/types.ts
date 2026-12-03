@@ -67,6 +67,8 @@ export interface ModelPriceRule {
 
 export interface PricingConfig {
   usdToCny: number;
+  /** Default monthly budget in CNY used by --simulate coverage calculations */
+  defaultBudgetCny?: number;
   peakTimezoneOffsetMinutes: number;
   peakHours: Array<[number, number]>;
   /** Public holidays (YYYY-MM-DD) exempt from peak pricing */
@@ -108,6 +110,7 @@ export interface AggregatedRow {
 
 export interface SimulationResult {
   targetFamily: string;
+  budgetCny: number;
   actualCny: number;
   allOffPeakCny: number;
   allPeakCny: number;
@@ -116,8 +119,8 @@ export interface SimulationResult {
   outputCny: number;
   costPer1kCallsCny: number;
   costPer100TurnsCny: number;
-  coverageFor100CnyPct: number;
-  callsFor100Cny: number;
+  coverageForBudgetPct: number;
+  callsForBudget: number;
 }
 
 export interface BurstStats {

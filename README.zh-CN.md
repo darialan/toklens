@@ -38,8 +38,11 @@ toklens  2026-11 (2026-11-01 ~ 2026-11-30)  |  活跃 29 天  |  汇率 1 USD = 
 - **中英文/国内外模型同表核算**：内置海外（OpenAI / Anthropic / Google）美元官价与国产（DeepSeek / MiniMax / GLM / Kimi / Qwen / 豆包）人民币官价，支持 DeepSeek 北京时间工作日高峰 / 闲时 5 折精确计费。
 - **为订阅决策与省钱而生**：
   - `--by channel`：按渠道查看真实打出的官方 API 等值，直接算出各 Coding Plan / Token Plan 的实际杠杆倍数。
-  - `--simulate <models>`：按你真实的缓存命中率和峰谷比例，一键试算把当前工作量迁到目标模型需要多少钱、¥100 预算能覆盖多少比例。
+  - `--simulate <models> [--budget <金额>]`：按你真实的缓存命中率和峰谷比例，一键试算把当前工作量迁到目标模型需要多少钱，以及任意自定义预算（默认 ¥100，支持 `--budget 200` 或在 `pricing.json` 配置 `defaultBudgetCny`）能覆盖多少比例。
   - `--burst`：计算 5 小时滚动窗口的 P50 / P90 / 峰值，直接对照各类包月订阅的 5 小时限流。
+- **纯本地归因诊断与优化建议（`toklens audit`）**：
+  - 内置确定性规则引擎（零 API Key、零数据上传），自动揪出长会话中途切模型打穿 Prompt Cache、`>= 200K` 上下文滚雪球、旧版模型溢价、贵模型吃大量原始未缓存输入、DeepSeek 峰谷错配与通道碎片化，列出脱敏问题会话并给出具体改法。
+  - `toklens audit --for-ai`：一键导出不含任何对话原文与本地路径的脱敏诊断包，直接粘给你正在用的 AI 助手（Claude Code / Codex / ChatGPT 等）做个性化订阅与工作流定制。
 - **零原生编译依赖、纯本地运行**：基于 Node 22.5+ 内置 `node:sqlite` 做本地增量缓存（`~/.cache/toklens/cache-v1.sqlite`），500+ 日志文件二次查询约 0.3 秒；所有数据留在本地，零遥测上报。
 
 ## 环境要求
@@ -73,10 +76,17 @@ toklens --month 2026-11 --by tool
 toklens --month 2026-11 --by channel --exclude antigravity
 toklens --last 14d --by day
 
-# 只看国产模型 + 迁移成本试算 + 5 小时限流峰值
+# 只看国产模型 + 自定义预算迁移试算 + 5 小时限流峰值
 toklens --month 2026-11 --only domestic \
   --simulate deepseek-v4.1-flash,minimax-m3.1-flash \
-  --burst
+  --budget 200 --burst
+
+# 纯本地一键归因诊断（自动查缓存击穿 / 200K+ 膨胀 / 旧版溢价 / 峰谷错配 / 通道分散）
+toklens audit --last 30d
+toklens audit --month 2026-11 --context-limit 150000 --format md
+
+# 导出脱敏结构化诊断包，粘给自己用的 AI 助手做深度方案定制
+toklens audit --last 30d --for-ai
 
 # 导出 Markdown（可直接贴进 Obsidian/博客）、JSON 或 CSV
 toklens --month 2026-11 --format md
@@ -97,8 +107,7 @@ toklens pricing --json
 
 ## 后续规划
 
-- `toklens audit`：自动诊断长会话混切模型导致的 Prompt Cache 击穿、≥ 200K 上下文膨胀空转、高价模型跑简单任务错配，并直接给出可节省金额预估。
-- 持续跟进更多支持本地落盘日志的新兴 Agent 工具。
+- 持续跟进更多支持本地落盘日志的新兴 Agent 工具（如 Zed / Aider / Continue）。
 - 增加 Homebrew Tap 与价格表同步子命令。
 
 ## 开源协议

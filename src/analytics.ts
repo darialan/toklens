@@ -94,6 +94,7 @@ export function simulateModels(
   totalTurns: number,
   targetQueries: string[],
   engine: PricingEngine,
+  budgetCny = engine.config.defaultBudgetCny ?? 100,
 ): SimulationResult[] {
   const results: SimulationResult[] = [];
   // Exclude unbilled internal review/free events from simulation workload
@@ -158,13 +159,15 @@ export function simulateModels(
     );
 
     const calls = workload.length;
+    const effectiveBudget = budgetCny > 0 ? budgetCny : 100;
     const costPer1kCallsCny = calls > 0 ? (actualCny / calls) * 1000 : 0;
     const costPer100TurnsCny = totalTurns > 0 ? (actualCny / totalTurns) * 100 : 0;
-    const coverageFor100CnyPct = actualCny > 0 ? (100 / actualCny) * 100 : 0;
-    const callsFor100Cny = actualCny > 0 ? Math.round((calls * 100) / actualCny) : 0;
+    const coverageForBudgetPct = actualCny > 0 ? (effectiveBudget / actualCny) * 100 : 0;
+    const callsForBudget = actualCny > 0 ? Math.round((calls * effectiveBudget) / actualCny) : 0;
 
     results.push({
       targetFamily: rule.family,
+      budgetCny: effectiveBudget,
       actualCny,
       allOffPeakCny,
       allPeakCny,
@@ -173,8 +176,8 @@ export function simulateModels(
       outputCny,
       costPer1kCallsCny,
       costPer100TurnsCny,
-      coverageFor100CnyPct,
-      callsFor100Cny,
+      coverageForBudgetPct,
+      callsForBudget,
     });
   }
 
@@ -188,6 +191,7 @@ export function buildReport(params: {
   groupBy: GroupBy;
   campFilter: CampFilter;
   simulateTargets: string[];
+  budgetCny?: number;
   includeBurst: boolean;
   burstWindowHours?: number;
   diagnostics: AnalysisReport['diagnostics'];
@@ -382,7 +386,7 @@ export function buildReport(params: {
 
   const simulations =
     simulateTargets.length > 0
-      ? simulateModels(filteredUsage, totals.turns, simulateTargets, engine)
+      ? simulateModels(filteredUsage, totals.turns, simulateTargets, engine, params.budgetCny)
       : [];
 
   const burst = includeBurst

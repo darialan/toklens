@@ -38,8 +38,11 @@ toklens  2026-11 (2026-11-01 ~ 2026-11-30)  |  活跃 29 天  |  汇率 1 USD = 
 - **CNY + USD & Peak/Off-Peak aware**: Built-in pricing for both overseas (OpenAI / Anthropic / Google) and domestic Chinese models (DeepSeek, MiniMax, GLM, Kimi, Qwen, Doubao), including DeepSeek's Beijing-time 50% off-peak discount.
 - **Subscription & budget decision support**:
   - `--by channel`: Measure exact official API value pulled from each gateway/subscription (e.g., `opencode-go`, `minimax-cn`, `arc`).
-  - `--simulate <models>`: Price your actual token mix and cache hit rate on alternative models.
+  - `--simulate <models> [--budget <cny>]`: Price your actual token mix and cache hit rate on alternative models, with configurable monthly budget coverage (`--budget`, or `defaultBudgetCny` in `pricing.json`).
   - `--burst`: Compute rolling 5-hour window percentiles (P50 / P90 / Max) against Coding Plan / Token Plan rate limits.
+- **Built-in local waste diagnostics (`toklens audit`)**:
+  - Pure local rule engine flags mid-session model switching that busts Prompt Cache, `>= 200K` context snowballing, legacy model overpayment, expensive models receiving raw bulk inputs, peak-hour surcharges, and channel sprawl — with masked offending session tables and concrete fixes.
+  - `toklens audit --for-ai`: Exports a privacy-safe diagnostic prompt + structured JSON bundle (zero chat text, zero local paths) ready to paste into your own AI assistant for tailored advice without giving `toklens` any API keys.
 - **Fast & 100% local**: Uses Node's built-in `node:sqlite` (zero native C++ build dependencies) for an incremental cache (`~/.cache/toklens/cache-v1.sqlite`) — warm queries across 500+ log files finish in ~0.3s. No data ever leaves your machine.
 
 ## Requirements
@@ -75,10 +78,17 @@ toklens --month 2026-11 --by tool
 toklens --month 2026-11 --by channel --exclude antigravity
 toklens --last 14d --by day
 
-# Filter domestic models + budget simulation + 5h burst percentiles
+# Filter domestic models + configurable budget simulation + 5h burst percentiles
 toklens --month 2026-11 --only domestic \
   --simulate deepseek-v4.1-flash,minimax-m3.1-flash \
-  --burst
+  --budget 200 --burst
+
+# Run local waste attribution & actionable recommendations (zero API keys)
+toklens audit --last 30d
+toklens audit --month 2026-11 --context-limit 150000 --format md
+
+# Export a privacy-safe diagnostic bundle to paste into your own AI assistant
+toklens audit --last 30d --for-ai
 
 # Export Markdown, JSON, or CSV
 toklens --month 2026-11 --format md
@@ -123,6 +133,7 @@ Create `~/.config/toklens/pricing.json` to override the exchange rate, peak hour
 ```json
 {
   "usdToCny": 7.2,
+  "defaultBudgetCny": 100,
   "models": [
     {
       "family": "DeepSeek-V4.1-Flash",
@@ -144,8 +155,7 @@ Create `~/.config/toklens/pricing.json` to override the exchange rate, peak hour
 
 ## Roadmap
 
-- `toklens audit`: Automatically detect prompt cache busting (mid-session model switching), context bloat (`>= 200K` loops), and model-task mismatches with actionable savings estimates.
-- Additional adapters: Cursor, OpenClaw, Gemini CLI.
+- Additional adapters for agents with local token logs (e.g., Zed, Aider, Continue).
 - Pricing sync helper & Homebrew tap.
 
 ## License

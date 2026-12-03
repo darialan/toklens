@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.0 (2026-12-03)
+
+- Added **`toklens audit`** (Route A: 100% local deterministic diagnostic engine, zero API keys, zero data upload) to automatically attribute token waste and output actionable fixes across 6 rules:
+  1. Mid-session model switching busting Prompt Cache (`cache-bust`) with masked Top N offending sessions
+  2. Long-context snowballing (`context-bloat`, configurable via `--context-limit`, default `200000`)
+  3. High-cost models fed large raw uncached inputs with short outputs (`expensive-raw-input`)
+  4. Legacy model overpayment when a cheaper same-vendor Flash upgrade exists (`legacy-model`)
+  5. Peak/off-peak schedule mismatch on 2× peak-priced models (`peak-mismatch`)
+  6. Tool & channel sprawl (`channel-sprawl`)
+- Added **`toklens audit --for-ai`** (Route B): exports a privacy-safe, ready-to-paste Markdown + structured JSON diagnostic prompt bundle (zero conversation text, zero file paths, masked session IDs) so you can feed it to your own AI assistant (Claude Code / Codex / ChatGPT) for deeper subscription & workflow tailoring.
+- Made `--simulate` budget configurable via **`--budget <cny>`** and `defaultBudgetCny` in `~/.config/toklens/pricing.json` (replacing hardcoded `¥100`).
+- Enabled Commander positional options so subcommands (`toklens audit --month ...`) cleanly receive all shared date/filter flags.
+
 ## 0.2.1 (2026-12-03)
 
 - Added dedicated `workbuddy` adapter (14 adapters total) for **Tencent WorkBuddy / WorkBuddy AI** (`~/.workbuddy-ai/projects/**/*.jsonl` & `~/.workbuddy/projects/**/*.jsonl`, `$WORKBUDDY_CONFIG_DIR`).

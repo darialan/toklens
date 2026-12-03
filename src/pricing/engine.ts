@@ -18,6 +18,9 @@ export function loadPricingConfig(customPath?: string, fxOverride?: number): Pri
     if (typeof raw.usdToCny === 'number' && raw.usdToCny > 0) {
       base.usdToCny = raw.usdToCny;
     }
+    if (typeof raw.defaultBudgetCny === 'number' && raw.defaultBudgetCny > 0) {
+      base.defaultBudgetCny = raw.defaultBudgetCny;
+    }
     if (typeof raw.peakTimezoneOffsetMinutes === 'number') {
       base.peakTimezoneOffsetMinutes = raw.peakTimezoneOffsetMinutes;
     }

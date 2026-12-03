@@ -1,5 +1,6 @@
 {
   "usdToCny": 7.2,
+  "defaultBudgetCny": 100,
   "peakTimezoneOffsetMinutes": 480,
   "peakHours": [
     [9, 12],

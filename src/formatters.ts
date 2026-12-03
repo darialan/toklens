@@ -138,6 +138,8 @@ function renderTerminalTable(report: AnalysisReport): string {
 
   // Simulations
   if (report.simulations.length > 0) {
+    const budgetCny = report.simulations[0]!.budgetCny;
+    const budgetLabel = Number.isInteger(budgetCny) ? String(budgetCny) : budgetCny.toFixed(2);
     out.push('');
     out.push(pc.bold('迁移成本试算（按当前筛选范围内真实 Token 比例与峰谷时段）'));
     const simTable = new Table({
@@ -148,7 +150,7 @@ function renderTerminalTable(report: AnalysisReport): string {
         '全高峰估算',
         '构成(输入/缓存/输出)',
         '¥/千次调用',
-        '¥100可覆盖',
+        `¥${budgetLabel}可覆盖`,
       ].map((h) => pc.cyan(h)),
       colAligns: ['left', 'right', 'right', 'right', 'right', 'right', 'right'],
       style: { head: [], border: ['gray'], compact: true },
@@ -161,7 +163,7 @@ function renderTerminalTable(report: AnalysisReport): string {
         fmtCny(s.allPeakCny),
         `${fmtCny(s.inputCny)} / ${fmtCny(s.cacheReadCny)} / ${fmtCny(s.outputCny)}`,
         fmtCny(s.costPer1kCallsCny),
-        `${fmtPct(s.coverageFor100CnyPct)} (${fmtInt(s.callsFor100Cny)}次)`,
+        `${fmtPct(s.coverageForBudgetPct)} (${fmtInt(s.callsForBudget)}次)`,
       ]);
     }
     out.push(simTable.toString());
@@ -256,14 +258,18 @@ function renderMarkdown(report: AnalysisReport): string {
   out.push(`| ${totCols.join(' | ')} |`);
 
   if (report.simulations.length > 0) {
+    const budgetCny = report.simulations[0]!.budgetCny;
+    const budgetLabel = Number.isInteger(budgetCny) ? String(budgetCny) : budgetCny.toFixed(2);
     out.push('');
     out.push('#### 迁移成本试算');
     out.push('');
-    out.push('| 目标模型 | 实际时段估算 | 全空闲估算 | 全高峰估算 | 构成（输入 / 缓存 / 输出） | ¥/千次调用 | ¥100 可覆盖 |');
+    out.push(
+      `| 目标模型 | 实际时段估算 | 全空闲估算 | 全高峰估算 | 构成（输入 / 缓存 / 输出） | ¥/千次调用 | ¥${budgetLabel} 可覆盖 |`,
+    );
     out.push('| :--- | ---: | ---: | ---: | ---: | ---: | ---: |');
     for (const s of report.simulations) {
       out.push(
-        `| ${s.targetFamily} | ${fmtCny(s.actualCny)} | ${fmtCny(s.allOffPeakCny)} | ${fmtCny(s.allPeakCny)} | ${fmtCny(s.inputCny)} / ${fmtCny(s.cacheReadCny)} / ${fmtCny(s.outputCny)} | ${fmtCny(s.costPer1kCallsCny)} | ${fmtPct(s.coverageFor100CnyPct)} (${fmtInt(s.callsFor100Cny)}次) |`,
+        `| ${s.targetFamily} | ${fmtCny(s.actualCny)} | ${fmtCny(s.allOffPeakCny)} | ${fmtCny(s.allPeakCny)} | ${fmtCny(s.inputCny)} / ${fmtCny(s.cacheReadCny)} / ${fmtCny(s.outputCny)} | ${fmtCny(s.costPer1kCallsCny)} | ${fmtPct(s.coverageForBudgetPct)} (${fmtInt(s.callsForBudget)}次) |`,
       );
     }
   }

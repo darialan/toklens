@@ -11,6 +11,7 @@ import { parsePiSessionJsonl } from '../src/adapters/pi-openclaw.js';
 import { parseClineUiMessages } from '../src/adapters/vscode-cline.js';
 import { parseWorkBuddyJsonl } from '../src/adapters/workbuddy.js';
 import { buildReport, computeRollingWindowBurst, simulateModels } from '../src/analytics.js';
+import { buildAuditReport, renderAuditForAi } from '../src/audit.js';
 import { loadPricingConfig, PricingEngine } from '../src/pricing/engine.js';
 import { isPeakHour, parseMonthStr, resolveDateRange } from '../src/time.js';
 import type { UsageEvent } from '../src/types.js';
@@ -512,9 +513,11 @@ describe('analytics: burst window and simulation', () => {
         reasoning: 0,
       },
     ];
-    const sims = simulateModels(events, 50, ['deepseek-v4.1-flash', 'minimax-m3.1-flash'], engine);
-    // DeepSeek off-peak: 10*1 + 100*0.02 + 2*4 = 20 CNY
+    const sims = simulateModels(events, 50, ['deepseek-v4.1-flash', 'minimax-m3.1-flash'], engine, 200);
+    // DeepSeek off-peak: 10*1 + 100*0.02 + 2*4 = 20 CNY -> ¥200 covers 1000%
     expect(sims[0]!.actualCny).toBeCloseTo(20.0, 5);
+    expect(sims[0]!.budgetCny).toBe(200);
+    expect(sims[0]!.coverageForBudgetPct).toBeCloseTo(1000, 3);
     // MiniMax: 10*1 + 100*0.10 + 2*4 = 28 CNY
     expect(sims[1]!.actualCny).toBeCloseTo(28.0, 5);
   });
@@ -556,5 +559,88 @@ describe('analytics: burst window and simulation', () => {
     expect(report.totals.calls).toBe(1);
     expect(report.totals.costCny).toBeCloseTo(3.2, 6);
     expect(report.burst?.turns.max).toBe(1);
+  });
+});
+
+describe('audit engine (Route A rules & Route B --for-ai)', () => {
+  it('detects cache-bust, context-bloat, legacy-model, peak-mismatch, and channel-sprawl deterministically', () => {
+    const engine = new PricingEngine(loadPricingConfig('/nonexistent/override.json', 7.2));
+    const peakTs = Date.parse('2026-11-02T10:30:00+08:00'); // Monday peak
+    const events: UsageEvent[] = [];
+
+    // 1) Mixed-model session triggering prompt cache bust + 200K+ bloat
+    for (let i = 0; i < 6; i++) {
+      events.push({
+        tool: 'claude-code',
+        sessionId: 'sess-mixed-abcdef123456',
+        rawModel: i % 2 === 0 ? 'claude-sonnet-5' : 'gpt-6-luna',
+        tsMs: peakTs + i * 1000,
+        inputUncached: 10_000,
+        cacheRead: 80_000,
+        cacheWrite: i % 2 === 0 ? 1_200_000 : 0,
+        output: 400,
+        reasoning: 0,
+      });
+    }
+
+    // 2) Legacy MiniMax-M3 heavy usage (should recommend MiniMax-M3.1-Flash)
+    for (let i = 0; i < 25; i++) {
+      events.push({
+        tool: 'minimax-mavis',
+        sessionId: 'sess-legacy-m3',
+        rawModel: 'minimax/MiniMax-M3',
+        tsMs: peakTs + i * 2000,
+        inputUncached: 500_000,
+        cacheRead: 5_000_000,
+        cacheWrite: 0,
+        output: 20_000,
+        reasoning: 0,
+      });
+    }
+
+    // 3) DeepSeek-V4.1-Flash in peak hours across multiple channels (peak-mismatch + channel-sprawl)
+    const channels = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5'];
+    for (let i = 0; i < 55; i++) {
+      events.push({
+        tool: 'opencode',
+        sessionId: `sess-ds-${i % 3}`,
+        rawModel: `${channels[i % channels.length]}/deepseek-v4.1-flash`,
+        tsMs: peakTs + i * 1000,
+        inputUncached: 200_000,
+        cacheRead: 500_000,
+        cacheWrite: 0,
+        output: 20_000,
+        reasoning: 0,
+      });
+    }
+
+    const audit = buildAuditReport({
+      data: { usageEvents: events, turnEvents: [] },
+      range: parseMonthStr('2026-11'),
+      engine,
+      campFilter: 'all',
+      contextLimit: 200_000,
+      topN: 3,
+      budgetCny: 150,
+      diagnostics: { cacheHits: 0, cacheMisses: 1, elapsedMs: 12, toolsScanned: ['claude-code', 'minimax-mavis', 'opencode'] },
+    });
+
+    const ids = audit.findings.map((f) => f.id);
+    expect(ids).toContain('cache-bust');
+    expect(ids).toContain('context-bloat');
+    expect(ids).toContain('legacy-model');
+    expect(ids).toContain('peak-mismatch');
+    expect(ids).toContain('channel-sprawl');
+
+    // Session IDs must be masked to 8 chars max
+    const bust = audit.findings.find((f) => f.id === 'cache-bust')!;
+    expect(bust.topSessions?.[0]?.sessionId).toBe('sess-mix');
+
+    // Route B --for-ai export contains JSON payload with configurable budget & findings
+    const forAi = renderAuditForAi(audit);
+    expect(forAi).toContain('toklens audit --for-ai');
+    expect(forAi).toContain('"budgetCny": 150');
+    expect(forAi).toContain('"cache-bust"');
+    expect(forAi).not.toContain('sess-mixed-abcdef123456');
   });
 });
