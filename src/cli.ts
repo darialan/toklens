@@ -32,7 +32,7 @@ program
   .description(
     'Local multi-agent AI usage, cost & efficiency CLI across Claude Code, Codex, OpenCode, MiniMax Mavis, and Antigravity.',
   )
-  .version('0.1.1')
+  .version('0.1.2')
   .option('--today', 'Show usage for today (Asia/Shanghai)')
   .option('--last <span...>', 'Show usage for recent days, e.g. 7d or 30d (default: 30d)')
   .option('--month <YYYY-MM>', 'Show usage for a specific calendar month, e.g. 2026-11')
