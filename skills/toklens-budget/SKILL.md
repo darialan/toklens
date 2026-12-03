@@ -26,22 +26,22 @@ If the user already provided their budget and scope in the prompt, proceed strai
 
 ## 2. Extract Real Workload Profile via `toklens`
 
-Never guess token ratios, cache hit rates, or burst patterns—measure them directly from local logs (default `--last 30d`, or `--month YYYY-MM` if the user wants a full calendar month):
+Never guess token ratios, cache hit rates, or burst patterns—measure them directly from local logs (default `--last 30d`, or `--month YYYY-MM` if the user wants a full calendar month).
+
+**Keep data collection tight (1–2 shell calls max)**: run the fixed command set together in parallel or in a single shell call, then stop exploring and move straight to modeling:
 
 ```bash
-# 1. Actual model mix, cache hit rate, and list-API baseline
+# Run together in 1-2 tool calls (adjust --only / --month / --budget to user's request)
 toklens --last 30d --by family
-
-# 2. Actual channel breakdown (for existing subscription leverage)
 toklens --last 30d --by channel
-
-# 3. Pay-as-you-go simulation under the user's exact budget + 5h burst percentiles
 toklens --last 30d --only domestic \
   --simulate deepseek-v4.1-flash,minimax-m3.1-flash \
   --budget <AMOUNT_CNY> --burst
 ```
 
-Adjust `--only`, `--exclude`, `--simulate`, and `--budget` to match the user's scope and target models.
+**Hard stop on exploration**:
+- Do NOT inspect arbitrary local tool config files (`~/.config/opencode`, `~/.claude`, etc.) to guess what the user pays for subscriptions. If the user did not state their current monthly fees, skip leverage ratios and ask in one line at the end if they want a follow-up leverage check.
+- Do NOT run `toklens --help`, `toklens audit`, or extra date windows unless the user explicitly asks or a number looks broken.
 
 From the outputs, extract 5 anchor numbers:
 1. **Monthly calls & user turns**
