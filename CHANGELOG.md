@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.3 (2026-12-04)
+
+- Simplified bundled **`toklens-audit`** Agent Skill to a single strict **CLI-only default mode**:
+  - Explicitly forbids writing ad-hoc Python/Node scripts to glob/parse raw `~/.claude`, `~/.codex`, or routing log directories, and forbids inspecting external tool config files.
+  - Added an already-archived period shortcut so viewing an archived month (e.g. "帮我看一下 11 月份的使用情况") finishes in 2–3 tool calls with zero duplicate archiving.
+  - Removed `references/diagnostic-patterns.md` so agents never drift into raw transcript forensics during standard audits.
+
 ## 0.3.2 (2026-12-03)
 
 - Refactored bundled **`toklens-audit`** Agent Skill around strict two-layer output separation:

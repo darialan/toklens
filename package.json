@@ -1,6 +1,6 @@
 {
   "name": "toklens",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Local multi-agent AI usage, cost & efficiency CLI across 14 coding tools (Claude Code, Codex, OpenCode, VS Code Cline/Roo/Kilo, CodeBuddy, WorkBuddy AI, DeepSeek Harness, Kimi Code, Pi, OpenClaw, Gemini CLI, Qwen Code, MiniMax, Antigravity).",
   "license": "MIT",
   "author": "Daria Lan <https://darialan.com>",

@@ -1,99 +1,73 @@
 ---
 name: toklens-audit
-description: Run structured AI coding usage audits, periodic cost/efficiency reviews, and hypothesis verification across local coding agents using the `toklens` CLI. Use whenever the user asks to audit AI token spend, review weekly or monthly coding agent usage, diagnose prompt cache misses, 200K+ context bloat, or model-tier mismatches, verify or falsify previous optimization hypotheses, or maintain a longitudinal AI usage hygiene ledger.
+description: Run fast, structured AI coding usage audits and periodic reviews across local coding agents using ONLY the `toklens` CLI and a longitudinal Markdown ledger. Use whenever the user asks to check or audit weekly/monthly AI token spend, review coding agent usage hygiene (prompt cache misses, 200K+ context bloat, legacy models, peak-hour surcharges), or maintain their AI usage ledger.
 ---
 
-# toklens-audit — Periodic AI Usage Audit & Hygiene System
+# toklens-audit — CLI-Only AI Usage Audit & Hygiene Ledger
 
-This skill runs repeatable, evidence-driven audits of local multi-agent AI coding usage using `toklens`.
+This skill runs repeatable, fast audits of multi-agent AI coding usage using **only `toklens` CLI output and the user's Markdown ledger**.
 
-## Core Design: Two Separate Outputs (Never Mix Them)
+## Hard Boundaries (Zero Exceptions)
 
-Every audit produces **two strictly separated layers**:
-
-1. **Archived Ledger (For AI & Future Audits)** — `~/.config/toklens/audit-ledger.md` (or a user-specified path)
-   - Rigorous, structured, append-only Markdown tables: Cross-Period KPI Board, Hypothesis Verification Ledger (`H1..Hn`), Usage Hygiene Rules (`v1.0 -> v1.1`), and detailed Period Archives.
-   - Written for machine/AI continuity across weeks and months so future audits can compare exact baselines and verify/falsify prior hypotheses.
-   - **Never dump this archive into the chat response.**
-
-2. **Direct Chat Summary (For the Human)** — printed in your final reply
-   - Short, plain, scannable in **15 seconds** (**≤ 350–400 Chinese chars / ≤ 200 English words**).
-   - No giant tables, no internal IDs (`H1`, `HIGH 1`, `c939bfde`) unless directly necessary, no consulting-report filler, no walls of caveats.
-   - Tells the user plainly: **what improved, the 1–2 concrete habits to change right now, and at most 1–2 unverified notes**, ending with a single line pointing to the updated archive path.
-
-> Scope boundary: This skill defines audit, archiving, and hypothesis verification only. It never creates cron jobs or schedulers.
+1. **`toklens` CLI is the sole data source**:
+   - **NEVER** write Python, Node, or shell scripts to `glob`, `gunzip`, or parse raw log directories (`~/.claude/projects`, `~/.codex/sessions`, `~/.gemini`, `~/.config/magpie`, etc.).
+   - **NEVER** inspect or grep external tool configs (`~/.claude/settings.json`, `~/.codex/*.json`, `~/.config/opencode/*`, etc.).
+   - **NEVER** open raw session transcript files (`*.jsonl`, `*.zst`, `*.sqlite`).
+   - **NEVER** run `ls`, `--help`, or save temporary `/tmp/*.json` parser files.
+   - If the user explicitly asks for raw transcript forensics, tell them this skill stays strictly on `toklens` CLI + ledger and let them run raw log inspection separately outside the skill.
+2. **No scheduling**: Never create cron jobs or background schedulers.
+3. **Two strictly separated outputs**:
+   - **Archived Ledger (for AI & future periods)** — `~/.config/toklens/audit-ledger.md` (or user-specified path): rigorous append-only Markdown tables & period archives. **Never dump this into chat.**
+   - **Direct Chat Summary (for the human)** — printed in your final reply: plain, scannable in 15 seconds (**≤ 400 Chinese chars / ≤ 200 English words**).
 
 ---
 
-## 1. Execution Modes
+## Step-by-Step Workflow (Target: 2–5 Tool Calls Total)
 
-- **Quick Check (`周度 / 双周抽查`)**: Runs `--last 7d` (plus clean non-overlapping days if 7d overlaps the previous monthly baseline). Updates the archive only if writing is allowed; does **not** open raw session transcripts.
-- **Deep Period Audit (`月度 / 周期深度复盘`)**: Runs `--month YYYY-MM` (or `--from ... --to ...`), updates the KPI board & hypothesis statuses, inspects Top 3–5 offending sessions line-by-line to verify/falsify hypotheses, appends a new Period Archive, and updates Hygiene Rules if backed by evidence.
-
----
-
-## 2. Step-by-Step Procedure
-
-### Step 1: Read Prior Ledger (If Present)
+### Step 1: Read the Ledger
 - Default path: `~/.config/toklens/audit-ledger.md` (use the user's path if specified).
-- If missing and writing is allowed, initialize from [references/ledger-template.md](references/ledger-template.md).
-- Read existing targets, open hypotheses (`H1..Hn`), and active hygiene rules first.
+- If missing and writing is allowed, initialize it from [references/ledger-template.md](references/ledger-template.md).
+- Check whether the requested period (e.g. `2026-11`) is **already archived** in the ledger.
 
-### Step 2: Collect Fixed Metrics in 1 Shell Call
-Run the fixed `toklens` commands in **one combined shell call** and read the terminal tables directly. **Do NOT write temporary `/tmp/*.json` files, Python parser scripts, `ls`, `--help`, or prior-month sanity re-checks.**
+### Step 2: Run ONE Combined `toklens` Shell Call
+Read the terminal tables directly—no Python wrappers, no extra re-runs:
 
 ```bash
-# Quick Check (1 shell call; include the clean month-to-date block only if 7d overlaps last month)
+# Recent check (--last 7d / 14d):
 toklens --last 7d --by family --burst && toklens audit --last 7d
-# If 7d overlaps the previous monthly baseline, append in the same call:
-# toklens --from YYYY-MM-01 --to YYYY-MM-DD --by family --burst && toklens audit --from YYYY-MM-01 --to YYYY-MM-DD
+# Only if 7d overlaps an already-archived prior month, add in the SAME shell call:
+# && toklens --from YYYY-MM-01 --to YYYY-MM-DD --by family --burst && toklens audit --from YYYY-MM-01 --to YYYY-MM-DD
 
-# Deep Period Audit (1-2 shell calls)
-toklens --month YYYY-MM --by tool && toklens --month YYYY-MM --by family && toklens --month YYYY-MM --by channel --burst
-toklens audit --month YYYY-MM --format json
+# Calendar month (--month YYYY-MM):
+toklens --month YYYY-MM --by tool && toklens --month YYYY-MM --by family && toklens --month YYYY-MM --by channel --burst && toklens audit --month YYYY-MM
 ```
 
-In **Quick Check** mode:
-- Skip Step 3 completely (do NOT read `references/diagnostic-patterns.md` or open raw session transcripts).
-- Target **≤ 5 total tool calls** (`Read ledger` → `1–2 Bash calls` → `1–2 Edit calls` using the `Edit` tool directly, never Python file scripts → print the short human summary).
+- **Already-archived period shortcut**: If the user asks to view a month that is already archived in the ledger (e.g. "帮我看一下 11 月份的使用情况"), run just `toklens --month YYYY-MM --by family && toklens audit --month YYYY-MM` to confirm numbers are current, then synthesize directly from the existing archive + fresh CLI check. Do **not** duplicate the archive block or re-run forensics.
 
-### Step 3: Verify / Falsify Hypotheses (Deep Audit)
-Consult [references/diagnostic-patterns.md](references/diagnostic-patterns.md) for verification checks.
-- Classify each hypothesis: `待验证` / `已证实` / `部分成立` / `已推翻` / `已修正`.
-- **Mandatory falsification rule**: Treat aggregate metrics as leads, not conclusions. Before writing a new root cause into the ledger, check Top 3–5 offending local sessions (timestamps, model switches, context deltas, tool names) to separate cache invalidation (Plan Mode switching, idle `>= 4.5 min` TTL expiry, async callbacks) from genuine net-new pastes. Preserve correction history when a prior assumption is disproved.
-- Check for side effects (e.g. did switching to cheaper models increase calls-per-turn / rework?).
+### Step 3: Update the Archive File (Only for New/Unarchived Periods)
+Skip this step if the period is already archived or the user asked for a read-only check.
+Use **1–2 `Edit` calls max** (never edit row-by-row, never use Python to edit files):
+- **Weekly / recent check (`--last 7d`)**: Append one compact dated `周度抽查` block inside `分期审计档案` (KPI snapshot, audit rule hits, brief notes). Do not modify monthly KPI columns or individual `H1..Hn` rows.
+- **New monthly period (`--month YYYY-MM`)**: Add one new column to the KPI board (1 block edit; never overwrite prior periods), append a new `第 N 期` archive section, and note hypothesis observations (`待验证` / `已证实` / `部分成立`) based strictly on `toklens` output.
 
-### Step 4: Update the Archive File (Unless Read-Only / Test Mode)
-Write all rigorous numbers, tables, session breakdowns, and hypothesis status updates into the ledger file (`~/.config/toklens/audit-ledger.md`) in **1–2 edits max** (never retry whitespace-padded table edits more than once):
-- **In Quick Check**: Simply append one dated `周度抽查` archive block (compact KPI table + audit rule hits + quick notes) right before the next period placeholder or at the end of `分期审计档案` — do **not** alter the monthly KPI board columns or individual `H1..Hn` rows.
-- **In Deep Period Audit**: Append a new period column to the KPI board (replace the table block in 1 edit; never overwrite prior periods), update `H1..Hn` statuses as one table block, append a new `第 N 期` archive section, and bump Hygiene Rules (`v1.0 -> v1.1`) only when justified by new evidence.
+### Step 4: Output the Short Human Summary in Chat
 
-### Step 5: Write the Short Human Output in Chat
-
-Follow this exact concise structure (adapt language to match the user). **Hard limit: keep the chat reply under ~400 Chinese characters (or ~200 English words).**
+Use this exact compact structure (match the user's language). **Hard limit: ≤ 400 Chinese chars / ≤ 200 English words.**
 
 ```markdown
 ### 用法体检（YYYY-MM-DD ~ YYYY-MM-DD）
 
-- **一句话结论**：<1 句说清成本/效率整体方向 + 最核心的 1 个问题>
-- **变好的地方**：
-  - <最明确的 1–2 条改善，每条只带 1 个关键数字>
+- **一句话结论**：<1 句说清总消耗/效率趋势 + 最核心的 1 个问题>
+- **变好的地方 / 亮点**：
+  - <1–2 条最明确的数据事实，每条只带 1 个关键数字>
 - **现在最该改的 1–2 件事**：
   1. **<问题>**：<1 句事实依据> → **改法**：<1 句可直接执行的动作>
-- **待确认**：<最多 1–2 条尚未证实的线索或口径提醒；没有就省略这一栏>
+- **待确认**：<最多 1–2 条仅凭汇总指标无法判定的线索；没有就省略>
 
-完整指标表与归因账本已存档至 `<ledger-path>`。
+完整指标与历史对照见 `<ledger-path>`。
 ```
 
-**Do NOT include in the chat reply**:
-- Full 10-row KPI tables or raw `toklens` CLI tables (those belong in the archive file).
-- Internal rule tags (`HIGH 1`, `H1/H3/H6`) or raw hex session hashes unless the user explicitly asks for them.
-- Long multi-paragraph caveats or repeated explanations of the same metric.
-
----
-
-## 3. Guardrails
-
-- Every number must come directly from `toklens` output or verified local log inspection; never invent metrics.
-- Never copy private prompt text, credentials, or local user paths into public repos or external exports.
-- Never modify or delete raw coding-agent log files.
+**Never include in chat**:
+- Raw `toklens` CLI tables or full 10-row KPI boards.
+- Internal tags (`HIGH 1`, `H1/H3/H6`) or raw hex session hashes unless asked.
+- Multi-paragraph caveats or repeated explanations.
