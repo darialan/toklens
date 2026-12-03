@@ -137,4 +137,4 @@ Create `~/.config/toklens/pricing.json` to override the exchange rate, peak hour
 
 ## License
 
-MIT © [Daria Lan](https://blog.darialan.com) / Daraxis
+MIT © [Daria Lan](https://darialan.com) / Daraxis

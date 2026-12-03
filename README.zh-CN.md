@@ -103,4 +103,4 @@ toklens pricing --json
 
 ## 开源协议
 
-MIT © [Daria Lan](https://blog.darialan.com) / Daraxis
+MIT © [Daria Lan](https://darialan.com) / Daraxis
