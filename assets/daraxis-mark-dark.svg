@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 184 40" width="184" height="40" fill="none" role="img" aria-label="Daraxis (dark surface)">
+  <g transform="translate(3, 4)">
+    <line x1="6" y1="4.5" x2="6" y2="27.5" stroke="#FFFFFF" stroke-width="2.35" stroke-linecap="round"/>
+    <path d="M13 4.5 H16.8 C24.6 4.5 29.2 9.2 29.2 16 C29.2 22.8 24.6 27.5 16.8 27.5 H13" stroke="#FFFFFF" stroke-width="2.35" stroke-linecap="round"/>
+    <circle cx="17.2" cy="16" r="3.8" fill="#B45332"/>
+  </g>
+  <text x="45" y="25.8" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Helvetica Neue', sans-serif" font-size="17.5" font-weight="700" letter-spacing="1.6">DARAXIS</text>
+</svg>

@@ -1,0 +1,67 @@
+{
+  "name": "toklens",
+  "version": "0.1.0",
+  "description": "Local multi-agent AI usage, cost & efficiency CLI across Claude Code, Codex, OpenCode, MiniMax, and Antigravity. Supports CNY/USD pricing, peak/off-peak schedules, budget simulation, and 5h burst stats.",
+  "license": "MIT",
+  "author": "Daria Lan <https://blog.darialan.com>",
+  "homepage": "https://github.com/darialan/toklens#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/darialan/toklens.git"
+  },
+  "bugs": {
+    "url": "https://github.com/darialan/toklens/issues"
+  },
+  "type": "module",
+  "bin": {
+    "toklens": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "assets",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "keywords": [
+    "ai",
+    "llm",
+    "cli",
+    "token",
+    "usage",
+    "cost",
+    "observability",
+    "claude-code",
+    "codex",
+    "opencode",
+    "deepseek",
+    "minimax",
+    "antigravity"
+  ],
+  "scripts": {
+    "dev": "tsx src/cli.ts",
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "prepublishOnly": "npm run typecheck && npm run test && npm run build"
+  },
+  "dependencies": {
+    "cli-table3": "^0.6.5",
+    "commander": "^13.1.0",
+    "fzstd": "^0.1.1",
+    "picocolors": "^1.1.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  }
+}

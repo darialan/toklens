@@ -1,0 +1,241 @@
+{
+  "usdToCny": 7.2,
+  "peakTimezoneOffsetMinutes": 480,
+  "peakHours": [
+    [9, 12],
+    [14, 18]
+  ],
+  "holidays": [
+    "2026-01-01",
+    "2026-01-02",
+    "2026-01-03",
+    "2026-05-01",
+    "2026-10-01",
+    "2026-10-02",
+    "2026-10-03",
+    "2026-10-04",
+    "2026-10-05",
+    "2026-10-06",
+    "2026-10-07"
+  ],
+  "models": [
+    {
+      "family": "DeepSeek-V4.1-Flash",
+      "camp": "domestic",
+      "currency": "CNY",
+      "rates": { "input": 1.0, "cacheRead": 0.02, "output": 4.0 },
+      "peakRates": { "input": 2.0, "cacheRead": 0.04, "output": 8.0 },
+      "usdRates": { "input": 0.15, "cacheRead": 0.003, "output": 0.6 },
+      "usdPeakRates": { "input": 0.3, "cacheRead": 0.006, "output": 1.2 },
+      "note": "官方峰谷价(闲¥1/0.02/4,峰2x)",
+      "matchers": ["deepseek-v4.1-flash", "deepseek-v4-flash", "deepseek-flash"]
+    },
+    {
+      "family": "DeepSeek-V4-Pro",
+      "camp": "domestic",
+      "currency": "USD",
+      "rates": { "input": 0.66, "cacheRead": 0.022, "output": 1.98 },
+      "peakRates": { "input": 1.32, "cacheRead": 0.044, "output": 3.96 },
+      "note": "官方峰谷价(闲$0.66/1.98,峰2x)",
+      "matchers": ["deepseek-v4-pro"]
+    },
+    {
+      "family": "MiniMax-M3.1-Flash",
+      "camp": "domestic",
+      "currency": "CNY",
+      "rates": { "input": 1.0, "cacheRead": 0.1, "output": 4.0 },
+      "usdRates": { "input": 0.15, "cacheRead": 0.015, "output": 0.6 },
+      "note": "官方一口价(¥1/0.10/4)",
+      "matchers": ["minimax-m3.1-flash", "minimax-m3.1"]
+    },
+    {
+      "family": "MiniMax-M3",
+      "camp": "domestic",
+      "currency": "CNY",
+      "rates": { "input": 2.1, "cacheRead": 0.42, "output": 8.4 },
+      "usdRates": { "input": 0.3, "cacheRead": 0.06, "output": 1.2 },
+      "note": "官方标准价<=512K(¥2.1/0.42/8.4)",
+      "matchers": ["minimax-m3"]
+    },
+    {
+      "family": "GLM-5.3-Flash",
+      "camp": "domestic",
+      "currency": "CNY",
+      "rates": { "input": 0.64, "cacheRead": 0.18, "output": 2.24 },
+      "note": "官方标准价(¥0.64/0.18/2.24)",
+      "matchers": ["glm-5.3-flash"]
+    },
+    {
+      "family": "GLM-5.3",
+      "camp": "domestic",
+      "currency": "CNY",
+      "rates": { "input": 6.4, "cacheRead": 1.6, "output": 22.4 },
+      "note": "官方标准价(¥6.4/1.6/22.4)",
+      "matchers": ["glm-5.3"]
+    },
+    {
+      "family": "Qwen3.8-Flash",
+      "camp": "domestic",
+      "currency": "CNY",
+      "rates": { "input": 1.05, "cacheRead": 0.105, "output": 3.3 },
+      "usdRates": { "input": 0.15, "cacheRead": 0.015, "output": 0.47 },
+      "note": "参考价(¥1.05/0.105/3.3)",
+      "matchers": ["qwen3.8-flash"]
+    },
+    {
+      "family": "Kimi-K3",
+      "camp": "domestic",
+      "currency": "USD",
+      "rates": { "input": 3.0, "cacheRead": 0.3, "output": 15.0 },
+      "note": "官方标准价($3/0.3/15)",
+      "matchers": ["kimi-k3"]
+    },
+    {
+      "family": "Doubao-Seed-2.1-Pro",
+      "camp": "domestic",
+      "currency": "CNY",
+      "rates": { "input": 6.0, "cacheRead": 1.2, "output": 30.0 },
+      "note": "火山官方价(¥6/1.2/30)",
+      "matchers": ["doubao-seed-2.1-pro", "doubao-seed-evolving"]
+    },
+    {
+      "family": "GPT-6.2-Astra",
+      "camp": "overseas",
+      "currency": "USD",
+      "rates": { "input": 8.0, "cacheRead": 0.4, "output": 40.0 },
+      "note": "OpenAI($8/0.4/40)",
+      "matchers": ["gpt-6.2-astra"]
+    },
+    {
+      "family": "GPT-6.2-Sol",
+      "camp": "overseas",
+      "currency": "USD",
+      "rates": { "input": 2.0, "cacheRead": 0.1, "output": 10.0 },
+      "note": "OpenAI($2/0.1/10)",
+      "matchers": ["gpt-6.2-sol"]
+    },
+    {
+      "family": "GPT-6.1-Sol",
+      "camp": "overseas",
+      "currency": "USD",
+      "rates": { "input": 2.0, "cacheRead": 0.1, "output": 10.0 },
+      "note": "OpenAI($2/0.1/10)",
+      "matchers": ["gpt-6.1-sol"]
+    },
+    {
+      "family": "GPT-6-Sol",
+      "camp": "overseas",
+      "currency": "USD",
+      "rates": { "input": 2.0, "cacheRead": 0.1, "output": 10.0 },
+      "note": "OpenAI($2/0.1/10)",
+      "matchers": ["gpt-6-sol"]
+    },
+    {
+      "family": "GPT-6-Luna",
+      "camp": "overseas",
+      "currency": "USD",
+      "rates": { "input": 0.1, "cacheRead": 0.01, "output": 0.5 },
+      "note": "OpenAI($0.1/0.01/0.5)",
+      "matchers": ["gpt-6-luna"]
+    },
+    {
+      "family": "Claude-Sonnet-5/5.5",
+      "camp": "overseas",
+      "currency": "USD",
+      "rates": { "input": 2.0, "cacheRead": 0.1, "cacheWrite": 2.5, "output": 10.0 },
+      "note": "Anthropic($2/0.1/2.5/10)",
+      "matchers": ["claude-sonnet-5", "claude sonnet 5.5", "claude sonnet 5"]
+    },
+    {
+      "family": "Claude-Opus-5.5",
+      "camp": "overseas",
+      "currency": "USD",
+      "rates": { "input": 4.0, "cacheRead": 0.2, "cacheWrite": 5.0, "output": 20.0 },
+      "note": "Anthropic($4/0.2/5/20)",
+      "matchers": ["claude opus 5.5", "claude-opus-5.5", "claude-opus-5"]
+    },
+    {
+      "family": "Claude-Fable-5.2",
+      "camp": "overseas",
+      "currency": "USD",
+      "rates": { "input": 8.0, "cacheRead": 0.2, "cacheWrite": 10.0, "output": 40.0 },
+      "note": "Anthropic($8/0.2/40)",
+      "matchers": ["fable"]
+    },
+    {
+      "family": "Claude-Haiku-5.5",
+      "camp": "overseas",
+      "currency": "USD",
+      "rates": { "input": 0.1, "cacheRead": 0.01, "cacheWrite": 0.125, "output": 0.5 },
+      "note": "Anthropic($0.1/0.01/0.5)",
+      "matchers": ["claude-haiku-5-5", "claude-haiku-5.5", "claude haiku 5.5"]
+    },
+    {
+      "family": "Gemini-3.8-Flash",
+      "camp": "overseas",
+      "currency": "USD",
+      "rates": { "input": 0.75, "cacheRead": 0.075, "output": 3.75 },
+      "note": "Google($0.75/0.075/3.75 推广价)",
+      "matchers": ["gemini 3.8 flash", "gemini-3.8-flash"]
+    },
+    {
+      "family": "Gemini-4-Hydrogen",
+      "camp": "overseas",
+      "currency": "USD",
+      "rates": { "input": 1.5, "cacheRead": 0.075, "output": 7.5 },
+      "note": "Google($1.5/0.075/7.5)",
+      "matchers": ["gemini 4 hydrogen", "gemini-4-hydrogen"]
+    },
+    {
+      "family": "Gemini-4-Neon",
+      "camp": "overseas",
+      "currency": "USD",
+      "rates": { "input": 3.0, "cacheRead": 0.15, "output": 15.0 },
+      "note": "Google($3/0.15/15)",
+      "matchers": ["gemini 4 neon", "gemini-4-neon", "orchestrator (neon)"]
+    },
+    {
+      "family": "Gemini-4-Argon",
+      "camp": "overseas",
+      "currency": "USD",
+      "rates": { "input": 4.0, "cacheRead": 0.2, "output": 20.0 },
+      "note": "Google($4/0.2/20)",
+      "matchers": ["gemini 4 argon", "gemini-4-argon", "orchestrator (argon)"]
+    },
+    {
+      "family": "Gemini-4-Carbon",
+      "camp": "overseas",
+      "currency": "USD",
+      "rates": { "input": 4.0, "cacheRead": 0.2, "output": 20.0 },
+      "note": "Google($4/0.2/20)",
+      "matchers": ["gemini 4 carbon", "gemini-4-carbon"]
+    },
+    {
+      "family": "Free-Models",
+      "camp": "other",
+      "currency": "USD",
+      "rates": { "input": 0, "cacheRead": 0, "output": 0 },
+      "note": "免费模型",
+      "matchers": [":free"],
+      "unbilled": true
+    },
+    {
+      "family": "Codex-Auto-Review",
+      "camp": "other",
+      "currency": "USD",
+      "rates": { "input": 0, "cacheRead": 0, "output": 0 },
+      "note": "Codex内置自动审查",
+      "matchers": ["codex-auto-review"],
+      "unbilled": true
+    },
+    {
+      "family": "Antigravity-Unspecified",
+      "camp": "other",
+      "currency": "USD",
+      "rates": { "input": 0, "cacheRead": 0, "output": 0 },
+      "note": "日志未记录具体型号",
+      "matchers": ["antigravity (unspecified)"],
+      "unbilled": true
+    }
+  ]
+}
