@@ -1,7 +1,7 @@
 {
   "name": "toklens",
-  "version": "0.1.2",
-  "description": "Local multi-agent AI usage, cost & efficiency CLI across Claude Code, Codex, OpenCode, MiniMax, and Antigravity. Supports CNY/USD pricing, peak/off-peak schedules, budget simulation, and 5h burst stats.",
+  "version": "0.2.0",
+  "description": "Local multi-agent AI usage, cost & efficiency CLI across 13 coding tools (Claude Code, Codex, OpenCode, VS Code Cline/Roo/Kilo, CodeBuddy, DeepSeek Harness, Kimi Code, Pi, OpenClaw, Gemini CLI, Qwen Code, MiniMax, Antigravity).",
   "license": "MIT",
   "author": "Daria Lan <https://darialan.com>",
   "homepage": "https://github.com/darialan/toklens#readme",
@@ -40,8 +40,16 @@
     "claude-code",
     "codex",
     "opencode",
+    "cline",
+    "roo-code",
+    "codebuddy",
     "deepseek",
+    "kimi",
     "minimax",
+    "pi",
+    "openclaw",
+    "gemini-cli",
+    "qwen-code",
     "antigravity"
   ],
   "scripts": {

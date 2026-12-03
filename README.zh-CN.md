@@ -10,7 +10,7 @@
 
 [English](./README.md) | **简体中文**
 
-本地多端 AI 编程用量、官方 API 计价与效率分析 CLI。一条命令汇总 **Claude Code**、**Codex CLI**、**OpenCode**、**MiniMax Mavis** 与 **Antigravity** 的真实调用次数、缓存命中率、官方折算账单，并支持国产模型峰谷计价、订阅迁移试算与 5 小时限流突发分析。
+本地多端 AI 编程用量、官方 API 计价与效率分析 CLI。一条命令汇总 **13 个国内外主流 AI 编程工具**——**Claude Code**、**Codex CLI**、**OpenCode**、**VS Code 插件（Cline / Roo Code / Kilo Code）**、**腾讯 CodeBuddy CLI**、**DeepSeek Harness（`dsh`）**、**Kimi Code CLI**、**Pi**、**OpenClaw（小龙虾）**、**Gemini CLI**、**Qwen Code**、**MiniMax Mavis** 与 **Antigravity**——的真实调用次数、缓存命中率、官方折算账单，并支持国产模型峰谷计价、订阅迁移试算与 5 小时限流突发分析。
 
 ```bash
 npx toklens --last 7d
@@ -33,7 +33,7 @@ toklens  2026-11 (2026-11-01 ~ 2026-11-30)  |  活跃 29 天  |  汇率 1 USD = 
 
 ## 核心特性
 
-- **多客户端统一盘点**：一次扫描 5 个主流本地 Agent 客户端日志，无需再分头拼数据。
+- **多客户端统一盘点（13 个适配层）**：覆盖国内外主流终端 Agent 与 VS Code 编程插件，可运行 `toklens adapters` 一键检测本机已装工具（注：GitHub Copilot、Cursor 原生对话、Windsurf、Trae 的计费留在云端无本地逐次 Token 日志，但在 VS Code / Cursor 内使用 Cline / Roo Code / Kilo Code 插件可完整统计）。
 - **精确去重与口径还原**：处理 Claude Code 流式分块重复记录、Codex `.jsonl.zst` 压缩日志及累计快照增量、OpenCode 推理 Token 并入输出计费、Antigravity 父子会话模型继承。
 - **中英文/国内外模型同表核算**：内置海外（OpenAI / Anthropic / Google）美元官价与国产（DeepSeek / MiniMax / GLM / Kimi / Qwen / 豆包）人民币官价，支持 DeepSeek 北京时间工作日高峰 / 闲时 5 折精确计费。
 - **为订阅决策与省钱而生**：

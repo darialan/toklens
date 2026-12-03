@@ -1,7 +1,19 @@
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { Command } from 'commander';
 import pc from 'picocolors';
+import { getDefaultAntigravityDir } from './adapters/antigravity.js';
+import { getDefaultCodeBuddyDir } from './adapters/codebuddy.js';
+import { getDefaultCodexRoots } from './adapters/codex.js';
+import { getDefaultDshHome } from './adapters/deepseek-harness.js';
+import { getDefaultQwenRoots } from './adapters/gemini-qwen.js';
 import { ALL_TOOLS, collectAllSources, normalizeToolName } from './adapters/index.js';
+import { getDefaultKimiRoots } from './adapters/kimi-code.js';
+import { getDefaultMiniMaxDbPath } from './adapters/minimax-mavis.js';
+import { getDefaultOpenCodeDbPath } from './adapters/opencode.js';
+import { getDefaultOpenClawAgentsDir, getDefaultPiSessionsDir } from './adapters/pi-openclaw.js';
+import { getDefaultVsCodeGlobalStorageDirs } from './adapters/vscode-cline.js';
 import { buildReport } from './analytics.js';
 import { clearCacheFile, getCacheDbPath, IncrementalCache } from './cache/store.js';
 import { renderReport } from './formatters.js';
@@ -30,9 +42,9 @@ const program = new Command();
 program
   .name('toklens')
   .description(
-    'Local multi-agent AI usage, cost & efficiency CLI across Claude Code, Codex, OpenCode, MiniMax Mavis, and Antigravity.',
+    'Local multi-agent AI usage, cost & efficiency CLI across 13 mainstream coding tools (Claude Code, Codex, OpenCode, VS Code Cline/Roo/Kilo, CodeBuddy, DeepSeek Harness, Kimi Code, Pi, OpenClaw, Gemini CLI, Qwen Code, MiniMax Mavis, Antigravity).',
   )
-  .version('0.1.2')
+  .version('0.2.0')
   .option('--today', 'Show usage for today (Asia/Shanghai)')
   .option('--last <span...>', 'Show usage for recent days, e.g. 7d or 30d (default: 30d)')
   .option('--month <YYYY-MM>', 'Show usage for a specific calendar month, e.g. 2026-11')
@@ -177,6 +189,44 @@ program
       console.log(
         `  ${m.family.padEnd(24)} [${m.camp.padEnd(8)}]  in/cr/out=${base}${peak}  ${pc.dim(m.note)}`,
       );
+    }
+  });
+
+program
+  .command('adapters')
+  .description('List all supported local AI coding tool adapters and detect which exist on this machine')
+  .action(() => {
+    const home = os.homedir();
+    const specs: Array<{ name: string; label: string; paths: string[] }> = [
+      { name: 'claude-code', label: 'Claude Code', paths: [path.join(home, '.claude', 'projects')] },
+      { name: 'codex', label: 'OpenAI Codex CLI / App', paths: getDefaultCodexRoots() },
+      { name: 'opencode', label: 'OpenCode', paths: [getDefaultOpenCodeDbPath()] },
+      {
+        name: 'vscode-cline',
+        label: 'VS Code / Cursor (Cline, Roo Code, Kilo Code)',
+        paths: getDefaultVsCodeGlobalStorageDirs().flatMap((d) => [
+          path.join(d, 'saoudrizwan.claude-dev', 'tasks'),
+          path.join(d, 'rooveterinaryinc.roo-cline', 'tasks'),
+          path.join(d, 'kilocode.kilo-code', 'tasks'),
+        ]),
+      },
+      { name: 'codebuddy', label: 'Tencent CodeBuddy Code CLI', paths: [getDefaultCodeBuddyDir()] },
+      { name: 'deepseek-harness', label: 'DeepSeek Harness (dsh)', paths: [path.join(getDefaultDshHome(), 'sessions')] },
+      { name: 'kimi-code', label: 'Kimi Code CLI (kimi-cli)', paths: getDefaultKimiRoots() },
+      { name: 'pi', label: 'Pi Coding Agent (pi)', paths: [getDefaultPiSessionsDir()] },
+      { name: 'openclaw', label: 'OpenClaw (小龙虾)', paths: [getDefaultOpenClawAgentsDir()] },
+      { name: 'gemini-cli', label: 'Google Gemini CLI', paths: [path.join(home, '.gemini', 'tmp')] },
+      { name: 'qwen-code', label: 'Alibaba Qwen Code CLI', paths: getDefaultQwenRoots() },
+      { name: 'minimax-mavis', label: 'MiniMax Mavis', paths: [getDefaultMiniMaxDbPath()] },
+      { name: 'antigravity', label: 'Google Antigravity', paths: [path.join(getDefaultAntigravityDir(), 'brain')] },
+    ];
+
+    console.log(pc.bold(`Supported Adapters (${specs.length})`));
+    for (const s of specs) {
+      const existing = s.paths.filter((p) => fs.existsSync(p));
+      const status = existing.length > 0 ? pc.green('detected') : pc.dim('not found');
+      const displayPath = existing[0] ?? s.paths[0] ?? '';
+      console.log(`  ${s.name.padEnd(18)} ${status.padEnd(18)} ${s.label}  ${pc.dim(displayPath)}`);
     }
   });
 

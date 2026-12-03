@@ -180,9 +180,14 @@ function renderTerminalTable(report: AnalysisReport): string {
     );
   }
 
+  const activeTools = Array.from(new Set(report.rows.flatMap((r) => r.tools))).sort();
+  const toolSummary =
+    activeTools.length > 0
+      ? `已扫描 ${diagnostics.toolsScanned.length} 个适配层 (命中: ${activeTools.join(', ')})`
+      : `已扫描 ${diagnostics.toolsScanned.length} 个适配层`;
   out.push(
     pc.dim(
-      `扫描工具: ${diagnostics.toolsScanned.join(', ')} | 缓存命中 ${diagnostics.cacheHits} / 解析 ${diagnostics.cacheMisses} | 耗时 ${diagnostics.elapsedMs}ms`,
+      `${toolSummary} | 缓存命中 ${diagnostics.cacheHits} / 解析 ${diagnostics.cacheMisses} | 耗时 ${diagnostics.elapsedMs}ms`,
     ),
   );
 

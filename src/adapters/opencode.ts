@@ -5,7 +5,13 @@ import { DatabaseSync } from 'node:sqlite';
 import type { DateRange, ParsedSourceData, TurnEvent, UsageEvent } from '../types.js';
 
 export function getDefaultOpenCodeDbPath(): string {
-  return path.join(os.homedir(), '.local', 'share', 'opencode', 'opencode.db');
+  const unixPath = path.join(os.homedir(), '.local', 'share', 'opencode', 'opencode.db');
+  if (fs.existsSync(unixPath)) return unixPath;
+  if (process.platform === 'win32' && process.env.LOCALAPPDATA) {
+    const winPath = path.join(process.env.LOCALAPPDATA, 'opencode', 'opencode.db');
+    if (fs.existsSync(winPath)) return winPath;
+  }
+  return unixPath;
 }
 
 export function collectOpenCode(

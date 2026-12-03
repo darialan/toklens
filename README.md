@@ -10,7 +10,7 @@
 
 **English** | [简体中文](./README.zh-CN.md)
 
-A local, zero-telemetry CLI to see where your AI coding tokens and money actually go across **Claude Code**, **Codex CLI**, **OpenCode**, **MiniMax Mavis**, and **Antigravity** — with official CNY/USD API pricing, DeepSeek peak/off-peak schedules, subscription migration simulation, and 5-hour rolling burst stats.
+A local, zero-telemetry CLI to see where your AI coding tokens and money actually go across **13 mainstream AI coding tools** — **Claude Code**, **Codex CLI**, **OpenCode**, **VS Code (Cline / Roo Code / Kilo Code)**, **Tencent CodeBuddy**, **DeepSeek Harness (`dsh`)**, **Kimi Code CLI**, **Pi**, **OpenClaw**, **Gemini CLI**, **Qwen Code**, **MiniMax Mavis**, and **Antigravity** — with official CNY/USD API pricing, DeepSeek peak/off-peak schedules, subscription migration simulation, and 5-hour rolling burst stats.
 
 ```bash
 npx toklens --last 7d
@@ -86,15 +86,27 @@ toklens --month 2026-11 --format json
 toklens --month 2026-11 --format csv
 ```
 
-## Supported Local Sources
+## Supported Local Sources (13 Adapters)
 
-| Tool | Local Log Path | Parsing & Deduplication Notes |
-| :--- | :--- | :--- |
-| `claude-code` | `~/.claude/projects/**/*.jsonl` | Deduplicated by `(sessionId, message.id)` keeping final chunk; `input_tokens` separate from cache read/write |
-| `codex` | `~/.codex/sessions`, `~/.codex-a/sessions`, Orca codex accounts | Reads `.jsonl` and `.jsonl.zst` (deduplicated by stem); computes `total_token_usage` deltas; subtracts cached + cache-write from inclusive `input_tokens` |
-| `opencode` | `~/.local/share/opencode/opencode.db` | Reads `session_message` and legacy `message` tables; bills `output + reasoning` as output |
-| `minimax-mavis` | `~/.minimax/v2/sqlite/runtime-state.sqlite` | Reads `local_runtime_token_usage` joined with session `effectiveModel` |
-| `antigravity` | `~/.gemini/antigravity/brain/*/.system_generated/logs/transcript.jsonl` | Tracks `Model Selection` switches with parent-conversation inheritance; `input_tokens` separate from `cache_read_tokens` |
+Run `toklens adapters` to check which tools are detected on your machine.
+
+| Adapter | Tool | Local Log Path | Parsing & Deduplication Notes |
+| :--- | :--- | :--- | :--- |
+| `claude-code` | Claude Code | `~/.claude/projects/**/*.jsonl` | Deduplicated by `(sessionId, message.id)` keeping final chunk; `input_tokens` separate from cache read/write |
+| `codex` | OpenAI Codex CLI / App | `~/.codex/sessions`, `~/.codex-a/sessions`, Orca codex accounts | Reads `.jsonl` & `.jsonl.zst` (deduplicated by stem); computes `total_token_usage` deltas; subtracts cached + cache-write from inclusive `input_tokens` |
+| `opencode` | OpenCode | `~/.local/share/opencode/opencode.db` (`%LOCALAPPDATA%\opencode\` on Win) | Reads `session_message` & legacy `message` tables; bills `output + reasoning` as output |
+| `vscode-cline` | VS Code / Cursor / Windsurf (**Cline**, **Roo Code**, **Kilo Code**) | `<Editor>/User/globalStorage/{saoudrizwan.claude-dev,rooveterinaryinc.roo-cline,kilocode.kilo-code}/tasks/*/ui_messages.json` | Parses `api_req_started` (`tokensIn`, `tokensOut`, `cacheReads`, `cacheWrites`) + task model metadata |
+| `codebuddy` | Tencent CodeBuddy Code CLI | `~/.codebuddy/projects/**/*.jsonl` (`$CODEBUDDY_CONFIG_DIR`) | Supports both Anthropic (`input_tokens`) and OpenAI (`prompt_tokens`) usage schemas with message deduplication |
+| `deepseek-harness` | DeepSeek Harness (`dsh`) | `~/.dsh/sessions/**/*.jsonl.zstd` (`$DSH_HOME`) | Supports multi-frame concatenated zstd streams; extracts `uncachedInputTokens`, `cacheReadTokens`, `outputTokens` |
+| `kimi-code` | Kimi Code CLI (`kimi-cli`) | `~/.kimi-code/sessions/**/wire.jsonl`, `~/.kimi/sessions/**/wire.jsonl` | Parses `StatusUpdate` (`input_other`, `input_cache_read`, `input_cache_creation`, `output`) + `state.json` model |
+| `pi` | Pi Coding Agent (`pi`) | `~/.pi/agent/sessions/**/*.jsonl` (`$PI_CODING_AGENT_DIR`) | Parses Pi JSONL tree (`type: "message"`, `model_change`, `usage`) |
+| `openclaw` | OpenClaw (小龙虾) | `~/.openclaw/agents/*/sessions/**/*.jsonl` (`$OPENCLAW_STATE_DIR`) | Shares Pi JSONL tree parser across agent session trees |
+| `gemini-cli` | Google Gemini CLI | `~/.gemini/tmp/**/chats/session-*.{json,jsonl}` | Subtracts `cached` from inclusive `input`; bills `output + thoughts` as output |
+| `qwen-code` | Alibaba Qwen Code CLI | `~/.qwen/tmp/**/chats/`, `~/.qwen/projects/**/*.jsonl` | Supports Gemini-family `.json`/`.jsonl` and project JSONL logs |
+| `minimax-mavis` | MiniMax Mavis | `~/.minimax/v2/sqlite/runtime-state.sqlite` | Reads `local_runtime_token_usage` joined with session `effectiveModel` |
+| `antigravity` | Google Antigravity | `~/.gemini/antigravity/brain/*/.system_generated/logs/transcript.jsonl` | Tracks `Model Selection` switches with parent-conversation inheritance; `input_tokens` separate from `cache_read_tokens` |
+
+> Note: Cloud-metered tools like GitHub Copilot, Cursor Pro built-in chat, Windsurf Cascade, and Trae do not persist authoritative per-call token logs locally (VS Code / Cursor users running **Cline / Roo Code / Kilo Code** extensions are fully covered via `vscode-cline`).
 
 ## Custom Pricing (`pricing.json`)
 

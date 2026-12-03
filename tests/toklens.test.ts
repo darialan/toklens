@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { parseAntigravityTranscript } from '../src/adapters/antigravity.js';
 import { parseClaudeJsonlContent } from '../src/adapters/claude-code.js';
+import { parseCodeBuddyJsonl } from '../src/adapters/codebuddy.js';
 import { parseCodexJsonlContent } from '../src/adapters/codex.js';
+import { parseDeepSeekHarnessJsonl } from '../src/adapters/deepseek-harness.js';
+import { parseGeminiFamilySession } from '../src/adapters/gemini-qwen.js';
+import { normalizeToolName } from '../src/adapters/index.js';
+import { parseKimiWireJsonl } from '../src/adapters/kimi-code.js';
+import { parsePiSessionJsonl } from '../src/adapters/pi-openclaw.js';
+import { parseClineUiMessages } from '../src/adapters/vscode-cline.js';
 import { buildReport, computeRollingWindowBurst, simulateModels } from '../src/analytics.js';
 import { loadPricingConfig, PricingEngine } from '../src/pricing/engine.js';
 import { isPeakHour, parseMonthStr, resolveDateRange } from '../src/time.js';
@@ -210,6 +217,176 @@ describe('adapters parsing and deduplication', () => {
     expect(parsed.usageEvents[0]!.rawModel).toBe('Gemini 3.8 Flash (High)');
     expect(parsed.usageEvents[0]!.inputUncached).toBe(12000);
     expect(parsed.usageEvents[0]!.cacheRead).toBe(50000);
+  });
+
+  it('parses Pi and OpenClaw JSONL tree sessions with model_change tracking', () => {
+    const lines = [
+      JSON.stringify({ type: 'session', version: 3, id: 'pi-s1', timestamp: '2026-11-10T10:00:00Z' }),
+      JSON.stringify({ type: 'model_change', provider: 'deepseek', modelId: 'deepseek-v4.1-flash' }),
+      JSON.stringify({ type: 'message', timestamp: '2026-11-10T10:00:01Z', message: { role: 'user', content: 'hi' } }),
+      JSON.stringify({
+        type: 'message',
+        timestamp: '2026-11-10T10:00:05Z',
+        message: {
+          role: 'assistant',
+          provider: 'deepseek',
+          model: 'deepseek-v4.1-flash',
+          usage: { input: 1200, output: 300, cacheRead: 15000, cacheWrite: 0 },
+        },
+      }),
+    ].join('\n');
+
+    const parsed = parsePiSessionJsonl(lines, 'pi', 'fallback');
+    expect(parsed.usageEvents).toHaveLength(1);
+    expect(parsed.usageEvents[0]!.sessionId).toBe('pi-s1');
+    expect(parsed.usageEvents[0]!.rawModel).toBe('deepseek/deepseek-v4.1-flash');
+    expect(parsed.usageEvents[0]!.inputUncached).toBe(1200);
+    expect(parsed.usageEvents[0]!.cacheRead).toBe(15000);
+    expect(parsed.turnEvents).toHaveLength(1);
+
+    const ocParsed = parsePiSessionJsonl(lines, 'openclaw', 'fallback');
+    expect(ocParsed.usageEvents[0]!.tool).toBe('openclaw');
+  });
+
+  it('parses VS Code Cline / Roo Code / Kilo Code ui_messages.json', () => {
+    const content = JSON.stringify([
+      { ts: 1794000000000, type: 'say', say: 'task', text: 'refactor auth' },
+      {
+        ts: 1794000005000,
+        type: 'say',
+        say: 'api_req_started',
+        text: JSON.stringify({
+          tokensIn: 4500,
+          tokensOut: 620,
+          cacheWrites: 1000,
+          cacheReads: 28000,
+          modelId: 'claude-sonnet-5',
+        }),
+      },
+    ]);
+    const parsed = parseClineUiMessages(content, 'task-1', 'cline', 'unknown');
+    expect(parsed.usageEvents).toHaveLength(1);
+    expect(parsed.usageEvents[0]!.rawModel).toBe('cline/claude-sonnet-5');
+    expect(parsed.usageEvents[0]!.inputUncached).toBe(4500);
+    expect(parsed.usageEvents[0]!.cacheRead).toBe(28000);
+    expect(parsed.usageEvents[0]!.cacheWrite).toBe(1000);
+    expect(parsed.usageEvents[0]!.output).toBe(620);
+    expect(parsed.turnEvents).toHaveLength(1);
+  });
+
+  it('parses Tencent CodeBuddy JSONL with both Anthropic and OpenAI usage keys', () => {
+    const lines = [
+      JSON.stringify({ type: 'user', sessionId: 'cb1', timestamp: '2026-11-12T08:00:00Z', message: { role: 'user', content: 'fix' } }),
+      JSON.stringify({
+        type: 'message',
+        role: 'assistant',
+        sessionId: 'cb1',
+        uuid: 'u1',
+        timestamp: '2026-11-12T08:00:04Z',
+        model: 'deepseek-v4.1-flash',
+        usage: { input_tokens: 1200, cache_read_input_tokens: 8000, output_tokens: 350 },
+      }),
+      JSON.stringify({
+        type: 'message',
+        role: 'assistant',
+        sessionId: 'cb1',
+        uuid: 'u2',
+        timestamp: '2026-11-12T08:00:10Z',
+        model: 'glm-5.3',
+        usage: { prompt_tokens: 10000, cached_tokens: 8500, completion_tokens: 200 },
+      }),
+    ].join('\n');
+
+    const parsed = parseCodeBuddyJsonl(lines, 'fallback');
+    expect(parsed.usageEvents).toHaveLength(2);
+    expect(parsed.usageEvents[0]!.inputUncached).toBe(1200);
+    expect(parsed.usageEvents[1]!.inputUncached).toBe(1500);
+    expect(parsed.usageEvents[1]!.cacheRead).toBe(8500);
+    expect(parsed.turnEvents).toHaveLength(1);
+  });
+
+  it('parses DeepSeek Harness (dsh) JSONL authoritative cache fields', () => {
+    const lines = [
+      JSON.stringify({ type: 'user_input', timestamp: '2026-11-15T12:00:00Z', model: 'deepseek-v4.1-flash' }),
+      JSON.stringify({
+        type: 'step_complete',
+        id: 'ev-1',
+        timestamp: '2026-11-15T12:00:05Z',
+        model: 'deepseek-v4.1-flash',
+        usage: {
+          uncachedInputTokens: 2100,
+          cacheReadTokens: 45000,
+          cacheWriteTokens: 0,
+          outputTokens: 480,
+        },
+      }),
+    ].join('\n');
+
+    const parsed = parseDeepSeekHarnessJsonl(lines, 'dsh-s1');
+    expect(parsed.usageEvents).toHaveLength(1);
+    expect(parsed.usageEvents[0]!.inputUncached).toBe(2100);
+    expect(parsed.usageEvents[0]!.cacheRead).toBe(45000);
+    expect(parsed.usageEvents[0]!.output).toBe(480);
+    expect(parsed.turnEvents).toHaveLength(1);
+  });
+
+  it('parses Kimi Code wire.jsonl StatusUpdate token_usage', () => {
+    const lines = [
+      JSON.stringify({ timestamp: 1794000000.5, message: { type: 'TurnBegin', payload: {} } }),
+      JSON.stringify({
+        timestamp: 1794000005.2,
+        message: {
+          type: 'StatusUpdate',
+          payload: {
+            message_id: 'km-1',
+            token_usage: {
+              input_other: 900,
+              input_cache_read: 12000,
+              input_cache_creation: 500,
+              output: 240,
+            },
+          },
+        },
+      }),
+    ].join('\n');
+
+    const parsed = parseKimiWireJsonl(lines, 'kimi-s1', 'kimi-k3');
+    expect(parsed.usageEvents).toHaveLength(1);
+    expect(parsed.usageEvents[0]!.rawModel).toBe('kimi-k3');
+    expect(parsed.usageEvents[0]!.inputUncached).toBe(900);
+    expect(parsed.usageEvents[0]!.cacheRead).toBe(12000);
+    expect(parsed.usageEvents[0]!.cacheWrite).toBe(500);
+    expect(parsed.usageEvents[0]!.output).toBe(240);
+    expect(parsed.turnEvents).toHaveLength(1);
+  });
+
+  it('parses Gemini CLI & Qwen Code sessions subtracting cached from inclusive input and adding thoughts to output', () => {
+    // Verified real Gemini CLI log shape: input=9607 includes cached=3187; output=51 + thoughts=121 -> total=9779
+    const content = JSON.stringify({
+      sessionId: 'gem-1',
+      messages: [
+        { type: 'user', timestamp: '2026-11-10T10:00:00Z', content: 'explain' },
+        {
+          type: 'gemini',
+          timestamp: '2026-11-10T10:00:03Z',
+          model: 'gemini-3-flash-preview',
+          tokens: { input: 9607, output: 51, cached: 3187, thoughts: 121, tool: 0, total: 9779 },
+        },
+      ],
+    });
+
+    const parsed = parseGeminiFamilySession(content, false, 'gemini-cli', 'fallback');
+    expect(parsed.usageEvents).toHaveLength(1);
+    expect(parsed.usageEvents[0]!.inputUncached).toBe(6420);
+    expect(parsed.usageEvents[0]!.cacheRead).toBe(3187);
+    expect(parsed.usageEvents[0]!.output).toBe(172);
+    expect(parsed.turnEvents).toHaveLength(1);
+
+    expect(normalizeToolName('dsh')).toBe('deepseek-harness');
+    expect(normalizeToolName('kimi')).toBe('kimi-code');
+    expect(normalizeToolName('cline')).toBe('vscode-cline');
+    expect(normalizeToolName('cb')).toBe('codebuddy');
+    expect(normalizeToolName('claw')).toBe('openclaw');
   });
 });
 

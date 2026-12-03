@@ -4,7 +4,14 @@ export type ToolName =
   | 'opencode'
   | 'minimax-mavis'
   | 'antigravity'
-  | 'gemini-cli';
+  | 'gemini-cli'
+  | 'qwen-code'
+  | 'kimi-code'
+  | 'deepseek-harness'
+  | 'codebuddy'
+  | 'pi'
+  | 'openclaw'
+  | 'vscode-cline';
 
 export type ModelCamp = 'domestic' | 'overseas' | 'other';
 
