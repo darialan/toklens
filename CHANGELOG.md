@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 (2026-12-03)
+
+- Fix `package.json` `bin` path normalization (`dist/cli.js`) for clean `npx toklens` execution without npm publish warnings.
+
 ## 0.1.0 (2026-12-03)
 
 - Initial public release of `toklens`.
