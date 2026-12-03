@@ -48,7 +48,7 @@ program
   .description(
     'Local multi-agent AI usage, cost & efficiency CLI across 14 mainstream coding tools (Claude Code, Codex, OpenCode, VS Code Cline/Roo/Kilo, CodeBuddy, WorkBuddy AI, DeepSeek Harness, Kimi Code, Pi, OpenClaw, Gemini CLI, Qwen Code, MiniMax Mavis, Antigravity).',
   )
-  .version('0.3.1')
+  .version('0.3.2')
   .option('--today', 'Show usage for today (Asia/Shanghai)')
   .option('--last <span...>', 'Show usage for recent days, e.g. 7d or 30d (default: 30d)')
   .option('--month <YYYY-MM>', 'Show usage for a specific calendar month, e.g. 2026-11')
@@ -380,10 +380,10 @@ program
 program
   .command('install-skill')
   .description(
-    'Install or update bundled Agent Skills (toklens-audit, toklens-budget) into local coding agent skill directories',
+    'Install or update the bundled toklens-audit Agent Skill into local coding agent skill directories',
   )
   .option('--target <targets>', 'Target directories: auto | all | agents,claude,gemini,codex', 'auto')
-  .option('--only <skills>', 'Install only specific skill(s), e.g. toklens-audit,toklens-budget')
+  .option('--only <skills>', 'Install only specific skill(s), e.g. toklens-audit')
   .option('--link', 'Create symlinks instead of copying files (useful for local development)')
   .action((opts) => {
     try {

@@ -55,21 +55,21 @@ toklens  2026-11 (2026-11-01 ~ 2026-11-30)  |  活跃 29 天  |  汇率 1 USD = 
 # Run without installing
 npx toklens
 
-# Install globally (also installs the bundled Agent Skills: `toklens-audit` & `toklens-budget`)
+# Install globally (also installs the bundled `toklens-audit` Agent Skill)
 npm install -g toklens
 
-# Install or refresh the bundled Agent Skills on demand
+# Install or refresh the bundled Agent Skill on demand
 npx toklens install-skill
 # Or via the Skills CLI
 npx skills add darialan/toklens
 ```
 
-### Bundled Agent Skills (`toklens-audit` & `toklens-budget`)
+### Bundled Agent Skill (`toklens-audit`)
 
-`toklens` ships two decoupled Agent Skills inside the repository and npm package (compatible with Claude Code, Codex, OpenCode, Antigravity, etc.):
+`toklens` ships [`skills/toklens-audit/`](./skills/toklens-audit/SKILL.md) inside the repository and npm package (compatible with Claude Code, Codex, OpenCode, Antigravity, etc.). It separates **two distinct outputs**:
 
-- **[`skills/toklens-audit/`](./skills/toklens-audit/SKILL.md)** — Periodic AI usage audits, cross-period KPI tracking (`~/.config/toklens/audit-ledger.md`), hypothesis verification/falsification, and usage hygiene rule iteration.
-- **[`skills/toklens-budget/`](./skills/toklens-budget/SKILL.md)** — Monthly budget planning (`¥100`, `¥200`, `$50`, etc.): compares flat-rate Coding Plans / Token Plans vs pay-as-you-go official APIs vs peak/off-peak hybrid splits using your real cache hit rate and 5-hour burst profile.
+- **Rigorous archive for AI/future audits** (`~/.config/toklens/audit-ledger.md`): append-only KPI board, hypothesis verification/falsification ledger, usage hygiene rules, and period archives.
+- **Short human summary in chat** (≤ 200 words / 15-second scan): what improved, the 1–2 concrete habits to fix next, and any unverified notes—no giant tables dumped into chat.
 
 Set `TOKLENS_SKIP_SKILL_INSTALL=1` if you want to skip automatic skill installation during `npm install -g`.
 

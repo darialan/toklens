@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.2 (2026-12-03)
+
+- Refactored bundled **`toklens-audit`** Agent Skill around strict two-layer output separation:
+  - **Machine/AI archive** (`~/.config/toklens/audit-ledger.md`): rigorous append-only KPI board, hypothesis verification/falsification ledger, and period archives.
+  - **Human chat output** (≤ 400 Chinese chars / ≤ 200 English words): crisp 4-part summary (one-line conclusion, what improved, 1–2 concrete fixes, optional caveat + archive path)—no raw tables dumped into chat.
+  - Added tight 1–2 shell call batching to prevent agent turn loops.
+- Removed experimental `toklens-budget` skill to keep the package focused on usage inspection and hygiene auditing.
+
 ## 0.3.1 (2026-12-03)
 
 - **Two decoupled bundled Agent Skills (`skills/`)**:

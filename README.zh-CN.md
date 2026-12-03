@@ -55,23 +55,23 @@ toklens  2026-11 (2026-11-01 ~ 2026-11-30)  |  活跃 29 天  |  汇率 1 USD = 
 # 免安装直接运行
 npx toklens --last 7d
 
-# 全局安装（会自动一并安装内置的 toklens-audit 与 toklens-budget 两个 Agent Skill）
+# 全局安装（会自动一并安装内置的 toklens-audit Agent Skill）
 npm install -g toklens
 
-# 手动安装或更新内置 Agent Skills
+# 手动安装或更新内置 Agent Skill
 npx toklens install-skill
 # 或通过 Skills CLI 安装
 npx skills add darialan/toklens
 ```
 
-### 内置 Agent Skills（`toklens-audit` 与 `toklens-budget`）
+### 内置 Agent Skill（`toklens-audit`）
 
-仓库和 npm 包内附带了两个职责解耦的 Agent Skill（兼容 Claude Code、Codex、OpenCode、Antigravity 等）：
+仓库和 npm 包内附带了 [`skills/toklens-audit/`](./skills/toklens-audit/SKILL.md)（兼容 Claude Code、Codex、OpenCode、Antigravity 等），严格拆分**两层输出**：
 
-- **[`skills/toklens-audit/`](./skills/toklens-audit/SKILL.md)**：周期复盘与使用卫生审计。指导 Agent 按固定口径跑数、维护跨期看板与假说验证账本（默认存于 `~/.config/toklens/audit-ledger.md`）、核验/证伪归因假设，并持续迭代个人使用红线。
-- **[`skills/toklens-budget/`](./skills/toklens-budget/SKILL.md)**：月度预算与套餐规划。基于真实历史用量、缓存命中率、峰谷比例与 5 小时突发强度，在给定预算（如 ¥100 / ¥200 / $50）下对比包月 Token Plan / Coding Plan、按量官方 API 及峰谷混搭方案。
+- **存档层（给 AI 续读与留档）**：写入 `~/.config/toklens/audit-ledger.md`，完整保存跨期指标表、归因假说验证/证伪账本、分期档案与使用卫生红线；
+- **对话输出层（给人直接看）**：控制在 400 字以内、15 秒可读完——只讲一句话结论、变好的地方、现在最该改的 1–2 件事，不在聊天里刷屏贴大表。
 
-如不需要在 `npm install -g` 时自动安装 Skills，可设置环境变量 `TOKLENS_SKIP_SKILL_INSTALL=1`。
+如不需要在 `npm install -g` 时自动安装 Skill，可设置环境变量 `TOKLENS_SKIP_SKILL_INSTALL=1`。
 
 ```bash
 # 默认：最近 30 天，按模型家族汇总
