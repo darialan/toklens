@@ -14,6 +14,7 @@ import { getDefaultMiniMaxDbPath } from './adapters/minimax-mavis.js';
 import { getDefaultOpenCodeDbPath } from './adapters/opencode.js';
 import { getDefaultOpenClawAgentsDir, getDefaultPiSessionsDir } from './adapters/pi-openclaw.js';
 import { getDefaultVsCodeGlobalStorageDirs } from './adapters/vscode-cline.js';
+import { getDefaultWorkBuddyRoots } from './adapters/workbuddy.js';
 import { buildReport } from './analytics.js';
 import { clearCacheFile, getCacheDbPath, IncrementalCache } from './cache/store.js';
 import { renderReport } from './formatters.js';
@@ -42,9 +43,9 @@ const program = new Command();
 program
   .name('toklens')
   .description(
-    'Local multi-agent AI usage, cost & efficiency CLI across 13 mainstream coding tools (Claude Code, Codex, OpenCode, VS Code Cline/Roo/Kilo, CodeBuddy, DeepSeek Harness, Kimi Code, Pi, OpenClaw, Gemini CLI, Qwen Code, MiniMax Mavis, Antigravity).',
+    'Local multi-agent AI usage, cost & efficiency CLI across 14 mainstream coding tools (Claude Code, Codex, OpenCode, VS Code Cline/Roo/Kilo, CodeBuddy, WorkBuddy AI, DeepSeek Harness, Kimi Code, Pi, OpenClaw, Gemini CLI, Qwen Code, MiniMax Mavis, Antigravity).',
   )
-  .version('0.2.0')
+  .version('0.2.1')
   .option('--today', 'Show usage for today (Asia/Shanghai)')
   .option('--last <span...>', 'Show usage for recent days, e.g. 7d or 30d (default: 30d)')
   .option('--month <YYYY-MM>', 'Show usage for a specific calendar month, e.g. 2026-11')
@@ -211,6 +212,7 @@ program
         ]),
       },
       { name: 'codebuddy', label: 'Tencent CodeBuddy Code CLI', paths: [getDefaultCodeBuddyDir()] },
+      { name: 'workbuddy', label: 'Tencent WorkBuddy / WorkBuddy AI', paths: getDefaultWorkBuddyRoots() },
       { name: 'deepseek-harness', label: 'DeepSeek Harness (dsh)', paths: [path.join(getDefaultDshHome(), 'sessions')] },
       { name: 'kimi-code', label: 'Kimi Code CLI (kimi-cli)', paths: getDefaultKimiRoots() },
       { name: 'pi', label: 'Pi Coding Agent (pi)', paths: [getDefaultPiSessionsDir()] },

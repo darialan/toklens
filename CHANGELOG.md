@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1 (2026-12-03)
+
+- Added dedicated `workbuddy` adapter (14 adapters total) for **Tencent WorkBuddy / WorkBuddy AI** (`~/.workbuddy-ai/projects/**/*.jsonl` & `~/.workbuddy/projects/**/*.jsonl`, `$WORKBUDDY_CONFIG_DIR`).
+  - Extracts per-call token usage (`providerData.rawUsage`, `providerData.usage`, `message.usage`) across both `function_call` and assistant `message` entries.
+  - Accurately separates uncached input (`prompt_cache_miss_tokens`) from cache reads (`prompt_cache_hit_tokens` / `cache_read_input_tokens`) and deduplicates by `messageId`.
+  - Added `WorkBuddy-Auto` built-in pricing label for WorkBuddy's `auto` / `fast-model` routing mode while preserving concrete model IDs for automatic official pricing.
+
 ## 0.2.0 (2026-12-03)
 
 - Expanded adapter layer from 5 to **13 mainstream domestic & overseas AI coding tools**:

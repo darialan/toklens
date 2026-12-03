@@ -9,6 +9,7 @@ import { normalizeToolName } from '../src/adapters/index.js';
 import { parseKimiWireJsonl } from '../src/adapters/kimi-code.js';
 import { parsePiSessionJsonl } from '../src/adapters/pi-openclaw.js';
 import { parseClineUiMessages } from '../src/adapters/vscode-cline.js';
+import { parseWorkBuddyJsonl } from '../src/adapters/workbuddy.js';
 import { buildReport, computeRollingWindowBurst, simulateModels } from '../src/analytics.js';
 import { loadPricingConfig, PricingEngine } from '../src/pricing/engine.js';
 import { isPeakHour, parseMonthStr, resolveDateRange } from '../src/time.js';
@@ -386,7 +387,98 @@ describe('adapters parsing and deduplication', () => {
     expect(normalizeToolName('kimi')).toBe('kimi-code');
     expect(normalizeToolName('cline')).toBe('vscode-cline');
     expect(normalizeToolName('cb')).toBe('codebuddy');
+    expect(normalizeToolName('wb')).toBe('workbuddy');
+    expect(normalizeToolName('workbuddy-ai')).toBe('workbuddy');
     expect(normalizeToolName('claw')).toBe('openclaw');
+  });
+
+  it('parses Tencent WorkBuddy / WorkBuddy AI JSONL function_call & message providerData.rawUsage', () => {
+    const lines = [
+      JSON.stringify({
+        type: 'message',
+        role: 'user',
+        id: 'u-1',
+        sessionId: 'wb-s1',
+        timestamp: 1796274973844,
+        providerData: { agent: 'cli' },
+      }),
+      JSON.stringify({
+        type: 'file-history-snapshot',
+        id: 'snap-1',
+        timestamp: 1796274986038,
+      }),
+      JSON.stringify({
+        type: 'message',
+        role: 'assistant',
+        id: 'm-1',
+        sessionId: 'wb-s1',
+        timestamp: 1796275040205,
+        providerData: { messageId: 'm-1', model: 'auto' },
+      }),
+      JSON.stringify({
+        type: 'function_call',
+        id: 'm-1',
+        sessionId: 'wb-s1',
+        timestamp: 1796275040284,
+        providerData: {
+          messageId: 'm-1',
+          model: 'auto',
+          rawUsage: {
+            prompt_tokens: 35632,
+            completion_tokens: 256,
+            total_tokens: 35888,
+            prompt_cache_hit_tokens: 34304,
+            prompt_cache_miss_tokens: 1328,
+            prompt_tokens_details: { cached_tokens: 34304 },
+            completion_tokens_details: { reasoning_tokens: 0 },
+          },
+        },
+        message: {
+          usage: {
+            input_tokens: 35632,
+            output_tokens: 256,
+            total_tokens: 35888,
+            cache_read_input_tokens: 34304,
+          },
+        },
+      }),
+      JSON.stringify({
+        type: 'message',
+        role: 'assistant',
+        id: 'm-2',
+        sessionId: 'wb-s1',
+        timestamp: 1796276180736,
+        providerData: {
+          messageId: 'm-2',
+          model: 'deepseek-v4.1-flash',
+        },
+        message: {
+          usage: {
+            input_tokens: 10000,
+            output_tokens: 500,
+            total_tokens: 10500,
+            cache_read_input_tokens: 8000,
+          },
+        },
+      }),
+    ].join('\n');
+
+    const parsed = parseWorkBuddyJsonl(lines, 'fallback');
+    expect(parsed.usageEvents).toHaveLength(2);
+    expect(parsed.usageEvents[0]!.tool).toBe('workbuddy');
+    expect(parsed.usageEvents[0]!.rawModel).toBe('workbuddy/auto');
+    expect(parsed.usageEvents[0]!.inputUncached).toBe(1328);
+    expect(parsed.usageEvents[0]!.cacheRead).toBe(34304);
+    expect(parsed.usageEvents[0]!.output).toBe(256);
+
+    expect(parsed.usageEvents[1]!.rawModel).toBe('deepseek-v4.1-flash');
+    expect(parsed.usageEvents[1]!.inputUncached).toBe(2000);
+    expect(parsed.usageEvents[1]!.cacheRead).toBe(8000);
+    expect(parsed.usageEvents[1]!.output).toBe(500);
+    expect(parsed.turnEvents).toHaveLength(1);
+
+    const engine = new PricingEngine(loadPricingConfig('/nonexistent/override.json', 7.2));
+    expect(engine.resolveModel('workbuddy', 'workbuddy/auto').family).toBe('WorkBuddy-Auto');
   });
 });
 

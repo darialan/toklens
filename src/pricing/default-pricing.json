@@ -236,6 +236,15 @@
       "note": "日志未记录具体型号",
       "matchers": ["antigravity (unspecified)"],
       "unbilled": true
+    },
+    {
+      "family": "WorkBuddy-Auto",
+      "camp": "other",
+      "currency": "USD",
+      "rates": { "input": 0, "cacheRead": 0, "output": 0 },
+      "note": "WorkBuddy Auto 路由(日志未记录底层型号)",
+      "matchers": ["workbuddy/auto", "workbuddy/fast-model"],
+      "unbilled": true
     }
   ]
 }

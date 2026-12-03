@@ -9,6 +9,7 @@ export type ToolName =
   | 'kimi-code'
   | 'deepseek-harness'
   | 'codebuddy'
+  | 'workbuddy'
   | 'pi'
   | 'openclaw'
   | 'vscode-cline';

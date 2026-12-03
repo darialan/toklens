@@ -11,6 +11,7 @@ import { collectMiniMaxMavis } from './minimax-mavis.js';
 import { collectOpenCode } from './opencode.js';
 import { collectOpenClaw, collectPi } from './pi-openclaw.js';
 import { collectVsCodeCline } from './vscode-cline.js';
+import { collectWorkBuddy } from './workbuddy.js';
 
 export const ALL_TOOLS: ToolName[] = [
   'claude-code',
@@ -23,6 +24,7 @@ export const ALL_TOOLS: ToolName[] = [
   'kimi-code',
   'deepseek-harness',
   'codebuddy',
+  'workbuddy',
   'pi',
   'openclaw',
   'vscode-cline',
@@ -40,6 +42,7 @@ export function normalizeToolName(raw: string): ToolName | null {
   if (s === 'kimi' || s === 'kimi-cli' || s === 'kimi-code') return 'kimi-code';
   if (s === 'dsh' || s === 'deepseek-harness' || s === 'harness') return 'deepseek-harness';
   if (s === 'codebuddy' || s === 'codebuddy-code' || s === 'cb') return 'codebuddy';
+  if (s === 'workbuddy' || s === 'workbuddy-ai' || s === 'wb') return 'workbuddy';
   if (s === 'pi' || s === 'pi-coding-agent') return 'pi';
   if (s === 'openclaw' || s === 'claw') return 'openclaw';
   if (s === 'vscode' || s === 'vscode-cline' || s === 'cline' || s === 'roo' || s === 'roo-code' || s === 'kilo') {
@@ -88,6 +91,9 @@ export function collectAllSources(
         break;
       case 'codebuddy':
         data = collectCodeBuddy(range, cache);
+        break;
+      case 'workbuddy':
+        data = collectWorkBuddy(range, cache);
         break;
       case 'pi':
         data = collectPi(range, cache);
