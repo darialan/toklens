@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.1 (2026-12-03)
+
+- **Two decoupled bundled Agent Skills (`skills/`)**:
+  - `skills/toklens-audit/` (`SKILL.md`, `references/ledger-template.md`, `references/diagnostic-patterns.md`): periodic AI usage audits, longitudinal KPI tracking, hypothesis verification/falsification, and usage hygiene rule iteration (zero scheduling logic).
+  - `skills/toklens-budget/` (`SKILL.md`, `references/plan-evaluation-framework.md`): monthly AI coding budget planning across pay-as-you-go official APIs, flat-rate Coding Plans / Token Plans, and hybrid peak/off-peak splits using real `toklens` cache & 5h burst metrics.
+  - Shipped directly inside the npm package; `npm install -g toklens` automatically installs both skills to `~/.agents/skills/` (and existing `~/.claude/skills`, `~/.gemini/config/skills`, `~/.codex/skills` directories; opt out via `TOKLENS_SKIP_SKILL_INSTALL=1`).
+  - Added `toklens install-skill [--target auto|all|agents,claude,gemini,codex] [--only <skills>] [--link]` for on-demand installation or symlinking.
+- **Upgraded `toklens audit` Rule 4 (`high-uncached-spike`)**: Replaced the generic raw-input guess with measured breakdown of `>= 30K` uncached spikes on high-cost models (same-session model switching / Plan Mode alternation, idle `>= 4.5 min` TTL expiry, other cache eviction/callbacks, vs genuine large net-new content).
+
 ## 0.3.0 (2026-12-03)
 
 - Added **`toklens audit`** (Route A: 100% local deterministic diagnostic engine, zero API keys, zero data upload) to automatically attribute token waste and output actionable fixes across 6 rules:

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { Command } from 'commander';
 import pc from 'picocolors';
 import { getDefaultAntigravityDir } from './adapters/antigravity.js';
@@ -47,7 +48,7 @@ program
   .description(
     'Local multi-agent AI usage, cost & efficiency CLI across 14 mainstream coding tools (Claude Code, Codex, OpenCode, VS Code Cline/Roo/Kilo, CodeBuddy, WorkBuddy AI, DeepSeek Harness, Kimi Code, Pi, OpenClaw, Gemini CLI, Qwen Code, MiniMax Mavis, Antigravity).',
   )
-  .version('0.3.0')
+  .version('0.3.1')
   .option('--today', 'Show usage for today (Asia/Shanghai)')
   .option('--last <span...>', 'Show usage for recent days, e.g. 7d or 30d (default: 30d)')
   .option('--month <YYYY-MM>', 'Show usage for a specific calendar month, e.g. 2026-11')
@@ -373,6 +374,97 @@ program
       const status = existing.length > 0 ? pc.green('detected') : pc.dim('not found');
       const displayPath = existing[0] ?? s.paths[0] ?? '';
       console.log(`  ${s.name.padEnd(18)} ${status.padEnd(18)} ${s.label}  ${pc.dim(displayPath)}`);
+    }
+  });
+
+program
+  .command('install-skill')
+  .description(
+    'Install or update bundled Agent Skills (toklens-audit, toklens-budget) into local coding agent skill directories',
+  )
+  .option('--target <targets>', 'Target directories: auto | all | agents,claude,gemini,codex', 'auto')
+  .option('--only <skills>', 'Install only specific skill(s), e.g. toklens-audit,toklens-budget')
+  .option('--link', 'Create symlinks instead of copying files (useful for local development)')
+  .action((opts) => {
+    try {
+      const cliDir = path.dirname(fileURLToPath(import.meta.url));
+      const pkgRoot = path.resolve(cliDir, '..');
+      const skillsRoot = path.join(pkgRoot, 'skills');
+      if (!fs.existsSync(skillsRoot)) {
+        throw new Error(`Bundled skills directory not found at ${skillsRoot}`);
+      }
+
+      const availableSkills = fs
+        .readdirSync(skillsRoot, { withFileTypes: true })
+        .filter((d) => d.isDirectory() && fs.existsSync(path.join(skillsRoot, d.name, 'SKILL.md')))
+        .map((d) => d.name)
+        .sort();
+
+      if (availableSkills.length === 0) {
+        throw new Error(`No bundled skills found in ${skillsRoot}`);
+      }
+
+      let selectedSkills = availableSkills;
+      if (opts.only) {
+        const requested = parseListFlag(opts.only);
+        for (const s of requested) {
+          if (!availableSkills.includes(s)) {
+            throw new Error(`Unknown skill "${s}". Available: ${availableSkills.join(', ')}`);
+          }
+        }
+        selectedSkills = Array.from(new Set(requested));
+      }
+
+      const home = os.homedir();
+      const targetMap: Record<string, string> = {
+        agents: path.join(home, '.agents', 'skills'),
+        claude: path.join(home, '.claude', 'skills'),
+        gemini: path.join(home, '.gemini', 'config', 'skills'),
+        codex: path.join(home, '.codex', 'skills'),
+      };
+
+      const rawTarget = String(opts.target || 'auto').trim().toLowerCase();
+      let selectedDirs: string[] = [];
+      if (rawTarget === 'all') {
+        selectedDirs = Object.values(targetMap);
+      } else if (rawTarget === 'auto') {
+        selectedDirs.push(targetMap.agents!);
+        for (const key of ['claude', 'gemini', 'codex'] as const) {
+          if (fs.existsSync(targetMap[key]!)) selectedDirs.push(targetMap[key]!);
+        }
+      } else {
+        for (const t of parseListFlag(rawTarget)) {
+          const dir = targetMap[t.toLowerCase()];
+          if (!dir) {
+            throw new Error(`Unknown target "${t}". Expected: auto | all | agents | claude | gemini | codex`);
+          }
+          selectedDirs.push(dir);
+        }
+      }
+
+      selectedDirs = Array.from(new Set(selectedDirs));
+      const useLink = Boolean(opts.link);
+
+      for (const skillName of selectedSkills) {
+        const srcSkillDir = path.join(skillsRoot, skillName);
+        for (const dir of selectedDirs) {
+          fs.mkdirSync(dir, { recursive: true });
+          const dest = path.join(dir, skillName);
+          if (fs.existsSync(dest) || fs.lstatSync(dest, { throwIfNoEntry: false })) {
+            fs.rmSync(dest, { recursive: true, force: true });
+          }
+          if (useLink) {
+            fs.symlinkSync(srcSkillDir, dest, process.platform === 'win32' ? 'junction' : 'dir');
+          } else {
+            fs.cpSync(srcSkillDir, dest, { recursive: true, force: true });
+          }
+          console.log(`${pc.green('✓')} ${useLink ? 'Linked' : 'Installed'} ${skillName} -> ${dest}`);
+        }
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error(pc.red(`Error: ${msg}`));
+      process.exitCode = 1;
     }
   });
 

@@ -1,6 +1,6 @@
 {
   "name": "toklens",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Local multi-agent AI usage, cost & efficiency CLI across 14 coding tools (Claude Code, Codex, OpenCode, VS Code Cline/Roo/Kilo, CodeBuddy, WorkBuddy AI, DeepSeek Harness, Kimi Code, Pi, OpenClaw, Gemini CLI, Qwen Code, MiniMax, Antigravity).",
   "license": "MIT",
   "author": "Daria Lan <https://darialan.com>",
@@ -19,6 +19,8 @@
   "files": [
     "dist",
     "assets",
+    "skills",
+    "scripts/postinstall.mjs",
     "README.md",
     "README.zh-CN.md",
     "LICENSE"
@@ -51,13 +53,15 @@
     "openclaw",
     "gemini-cli",
     "qwen-code",
-    "antigravity"
+    "antigravity",
+    "agent-skill"
   ],
   "scripts": {
     "dev": "tsx src/cli.ts",
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "postinstall": "node scripts/postinstall.mjs",
     "prepublishOnly": "npm run typecheck && npm run test && npm run build"
   },
   "dependencies": {

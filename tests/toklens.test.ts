@@ -643,4 +643,43 @@ describe('audit engine (Route A rules & Route B --for-ai)', () => {
     expect(forAi).toContain('"cache-bust"');
     expect(forAi).not.toContain('sess-mixed-abcdef123456');
   });
+
+  it('classifies >=30K uncached spikes on high-cost models into model switch vs idle TTL expiry', () => {
+    const engine = new PricingEngine(loadPricingConfig('/nonexistent/override.json', 7.2));
+    const t0 = Date.parse('2026-11-10T10:00:00+08:00');
+    const events: UsageEvent[] = [];
+    // 44 calls on Gemini-4-Neon / Argon with model switch + 10min idle TTL expiry on 250K context
+    for (let i = 0; i < 44; i++) {
+      const isArgon = i > 0 && i % 4 === 0;
+      const isSwitchBackToNeon = i > 0 && i % 4 === 1;
+      const isTtl = i > 0 && i % 4 === 2;
+      const prevTs = events.length > 0 ? events[events.length - 1]!.tsMs : t0;
+      const tsMs = isTtl ? prevTs + 10 * 60_000 : prevTs + 5_000;
+      const isSpike = isSwitchBackToNeon || isTtl;
+      events.push({
+        tool: 'antigravity',
+        sessionId: 'sess-h3-test',
+        rawModel: isArgon ? 'Gemini 4 Argon' : 'Gemini 4 Neon',
+        tsMs,
+        inputUncached: isSpike ? 220_000 : 2_000,
+        cacheRead: isSpike ? 30_000 : 248_000,
+        cacheWrite: 0,
+        output: 200,
+        reasoning: 0,
+      });
+    }
+
+    const audit = buildAuditReport({
+      data: { usageEvents: events, turnEvents: [] },
+      range: parseMonthStr('2026-11'),
+      engine,
+      campFilter: 'all',
+      diagnostics: { cacheHits: 0, cacheMisses: 1, elapsedMs: 5, toolsScanned: ['antigravity'] },
+    });
+
+    const spike = audit.findings.find((f) => f.id === 'high-uncached-spike');
+    expect(spike).toBeDefined();
+    expect(spike!.evidence.join('\n')).toContain('同会话模型切换');
+    expect(spike!.evidence.join('\n')).toContain('空闲 ≥4.5min TTL 过期');
+  });
 });

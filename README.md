@@ -55,9 +55,23 @@ toklens  2026-11 (2026-11-01 ~ 2026-11-30)  |  活跃 29 天  |  汇率 1 USD = 
 # Run without installing
 npx toklens
 
-# Or install globally
+# Install globally (also installs the bundled Agent Skills: `toklens-audit` & `toklens-budget`)
 npm install -g toklens
+
+# Install or refresh the bundled Agent Skills on demand
+npx toklens install-skill
+# Or via the Skills CLI
+npx skills add darialan/toklens
 ```
+
+### Bundled Agent Skills (`toklens-audit` & `toklens-budget`)
+
+`toklens` ships two decoupled Agent Skills inside the repository and npm package (compatible with Claude Code, Codex, OpenCode, Antigravity, etc.):
+
+- **[`skills/toklens-audit/`](./skills/toklens-audit/SKILL.md)** — Periodic AI usage audits, cross-period KPI tracking (`~/.config/toklens/audit-ledger.md`), hypothesis verification/falsification, and usage hygiene rule iteration.
+- **[`skills/toklens-budget/`](./skills/toklens-budget/SKILL.md)** — Monthly budget planning (`¥100`, `¥200`, `$50`, etc.): compares flat-rate Coding Plans / Token Plans vs pay-as-you-go official APIs vs peak/off-peak hybrid splits using your real cache hit rate and 5-hour burst profile.
+
+Set `TOKLENS_SKIP_SKILL_INSTALL=1` if you want to skip automatic skill installation during `npm install -g`.
 
 ### Common Commands
 

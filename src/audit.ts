@@ -18,7 +18,7 @@ export type AuditRuleId =
   | 'cache-bust'
   | 'context-bloat'
   | 'legacy-model'
-  | 'expensive-raw-input'
+  | 'high-uncached-spike'
   | 'peak-mismatch'
   | 'channel-sprawl';
 
@@ -522,8 +522,11 @@ export function buildAuditReport(params: {
   }
 
   // =========================================================================
-  // Rule 4: Expensive Models Fed Large Raw Uncached Inputs + Short Outputs
+  // Rule 4: Expensive Models Suffering High Uncached Input Spikes
+  //         (Distinguishes dual-model alternation, >=4.5m idle TTL expiry,
+  //          other cache eviction/callbacks, vs genuine large net-new pastes)
   // =========================================================================
+  const highCostModels = new Set<string>();
   const highCostRawModels: Array<{
     family: string;
     calls: number;
@@ -531,6 +534,7 @@ export function buildAuditReport(params: {
     shortOutputPct: number;
     cacheHitRate: number;
     costCny: number;
+    uncachedTokens: number;
   }> = [];
 
   for (const [fam, ft] of familyTotals.entries()) {
@@ -540,6 +544,7 @@ export function buildAuditReport(params: {
     const denom = ft.inputUncached + ft.cacheRead + ft.cacheWrite;
     const cacheHitRate = denom > 0 ? (ft.cacheRead / denom) * 100 : 0;
     if (avgUncached >= 12_000 && (shortOutputPct >= 25 || avgUncached >= 20_000)) {
+      highCostModels.add(fam);
       highCostRawModels.push({
         family: fam,
         calls: ft.calls,
@@ -547,6 +552,7 @@ export function buildAuditReport(params: {
         shortOutputPct,
         cacheHitRate,
         costCny: ft.costCny,
+        uncachedTokens: ft.inputUncached,
       });
     }
   }
@@ -555,23 +561,95 @@ export function buildAuditReport(params: {
     highCostRawModels.sort((a, b) => b.costCny - a.costCny);
     const totalHighCost = highCostRawModels.reduce((acc, m) => acc + m.costCny, 0);
     const totalHighCalls = highCostRawModels.reduce((acc, m) => acc + m.calls, 0);
+    const totalHighUncached = highCostRawModels.reduce((acc, m) => acc + m.uncachedTokens, 0);
     const weightedAvgUncached =
       highCostRawModels.reduce((acc, m) => acc + m.avgUncached * m.calls, 0) / totalHighCalls;
-    const weightedShortOut =
-      highCostRawModels.reduce((acc, m) => acc + m.shortOutputPct * m.calls, 0) / totalHighCalls;
 
+    // Group all filtered events by session in chronological order to classify >=30K uncached spikes
+    const eventsBySession = new Map<string, Array<{ e: UsageEvent; family: string; ctx: number }>>();
+    for (const e of filteredEvents) {
+      const sKey = `${e.tool}::${e.sessionId}`;
+      const fam = engine.resolveModel(e.tool, e.rawModel).family;
+      const ctx = e.inputUncached + e.cacheRead + e.cacheWrite;
+      let arr = eventsBySession.get(sKey);
+      if (!arr) {
+        arr = [];
+        eventsBySession.set(sKey, arr);
+      }
+      arr.push({ e, family: fam, ctx });
+    }
+
+    let spikeTotalTokens = 0;
+    let spikeTotalCostCny = 0;
+    let switchSpikeTokens = 0;
+    let ttlSpikeTokens = 0;
+    let netPasteSpikeTokens = 0;
+    let otherEvictSpikeTokens = 0;
+
+    for (const arr of eventsBySession.values()) {
+      arr.sort((a, b) => a.e.tsMs - b.e.tsMs);
+      for (let i = 0; i < arr.length; i++) {
+        const cur = arr[i]!;
+        if (!highCostModels.has(cur.family)) continue;
+        if (cur.e.inputUncached < 30_000) continue;
+
+        const rule = engine.resolveModel(cur.e.tool, cur.e.rawModel).rule;
+        const isPeak = engine.isEventPeak(cur.e.tsMs);
+        const rates = rule ? (isPeak && rule.peakRates ? rule.peakRates : rule.rates) : null;
+        const rawCost = rates ? (cur.e.inputUncached * rates.input) / 1_000_000 : 0;
+        const uncachedCostCny = rule ? (rule.currency === 'CNY' ? rawCost : rawCost * engine.config.usdToCny) : 0;
+
+        spikeTotalTokens += cur.e.inputUncached;
+        spikeTotalCostCny += uncachedCostCny;
+
+        const prev = i > 0 ? arr[i - 1] : undefined;
+        if (prev && cur.ctx - prev.ctx >= 30_000 && cur.ctx - prev.ctx >= cur.e.inputUncached * 0.5) {
+          netPasteSpikeTokens += cur.e.inputUncached;
+        } else if (prev && (prev.family !== cur.family || prev.e.rawModel !== cur.e.rawModel)) {
+          switchSpikeTokens += cur.e.inputUncached;
+        } else if (prev && cur.e.tsMs - prev.e.tsMs >= 270_000 && prev.ctx >= 50_000) {
+          ttlSpikeTokens += cur.e.inputUncached;
+        } else {
+          otherEvictSpikeTokens += cur.e.inputUncached;
+        }
+      }
+    }
+
+    const evidence = highCostRawModels.slice(0, 4).map(
+      (m) =>
+        `${m.family}：${fmtInt(m.calls)} 次调用，官价 ${fmtCny(m.costCny)}，单次均未缓存输入 ${fmtK(m.avgUncached)}，缓存命中率 ${fmtPct(m.cacheHitRate)}，短输出(<300 tok)占比 ${fmtPct(m.shortOutputPct)}。`,
+    );
+
+    if (spikeTotalTokens > 0 && totalHighUncached > 0) {
+      const spikeShare = (spikeTotalTokens / totalHighUncached) * 100;
+      const parts: string[] = [];
+      if (switchSpikeTokens > 0) {
+        parts.push(`同会话模型切换(如 Plan Mode) ${fmtPct((switchSpikeTokens / spikeTotalTokens) * 100)}`);
+      }
+      if (ttlSpikeTokens > 0) {
+        parts.push(`空闲 ≥4.5min TTL 过期 ${fmtPct((ttlSpikeTokens / spikeTotalTokens) * 100)}`);
+      }
+      if (otherEvictSpikeTokens > 0) {
+        parts.push(`其他缓存失效/异步回调 ${fmtPct((otherEvictSpikeTokens / spikeTotalTokens) * 100)}`);
+      }
+      if (netPasteSpikeTokens > 0) {
+        parts.push(`单次大块净新增内容 ${fmtPct((netPasteSpikeTokens / spikeTotalTokens) * 100)}`);
+      }
+      evidence.push(
+        `单次 ≥30K 未缓存尖峰共 ${fmtM(spikeTotalTokens)}（占此类模型未缓存输入 ${fmtPct(spikeShare)}，对应输入官价约 ${fmtCny(spikeTotalCostCny)}），拆解：${parts.join('，')}。`,
+      );
+    }
+
+    const impactCny = spikeTotalCostCny > 0 ? spikeTotalCostCny * 0.6 : totalHighCost * 0.25;
     findings.push({
-      id: 'expensive-raw-input',
+      id: 'high-uncached-spike',
       severity: totalHighCost >= 500 ? 'high' : 'medium',
-      title: '高单价模型承接大量原始未缓存输入与短输出操作',
-      impactCny: totalHighCost * 0.3,
-      summary: `${highCostRawModels.map((m) => m.family).join(' / ')} 合计 ${fmtCny(totalHighCost)}，平均每次未缓存输入达 ${fmtK(weightedAvgUncached)}，且 ${fmtPct(weightedShortOut)} 的调用输出不足 300 Token。`,
-      evidence: highCostRawModels.slice(0, 4).map(
-        (m) =>
-          `${m.family}：${fmtInt(m.calls)} 次调用，官价 ${fmtCny(m.costCny)}，单次均未缓存输入 ${fmtK(m.avgUncached)}，缓存命中率 ${fmtPct(m.cacheHitRate)}，短输出(<300 tok)占比 ${fmtPct(m.shortOutputPct)}。`,
-      ),
+      title: '高单价模型在大上下文上高频出现未缓存尖峰（缓存穿透）',
+      impactCny,
+      summary: `${highCostRawModels.map((m) => m.family).join(' / ')} 合计 ${fmtCny(totalHighCost)}，单次均未缓存输入达 ${fmtK(weightedAvgUncached)}，其中 ≥30K 尖峰占未缓存总量 ${totalHighUncached > 0 ? fmtPct((spikeTotalTokens / totalHighUncached) * 100) : '0.0%'}。`,
+      evidence,
       recommendation:
-        '按任务难度三级分工：架构设计/疑难 Bug 用强模型且只喂精炼上下文；日常多文件迭代收拢到高缓存比 Flash 模型；大段网页抓取、日志初筛交给低价模型或本地脚本预处理。',
+        '避免在 100K+ 大上下文上反复进出双模型 Plan Mode；离开超 10 分钟不再续聊 150K+ 老会话（直接新开会话引用落盘文件）；重执行轻架构任务（填表、调研、信息整理）默认切到 Flash 档。',
     });
   }
 
